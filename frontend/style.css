@@ -274,3 +274,312 @@ color: #000000;
     border-radius: 12px;
 }
 
+/* My Schedule page stuff*/
+/* Shared Green Button */
+.btn-primary {
+  background-color: #065f46;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.625rem 1.125rem;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background-color: #047857;
+}
+
+/* Main Content Area */
+.schedule-container {
+  margin-top: 2rem;
+  padding-bottom: 3rem;
+}
+
+.schedule-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.schedule-title h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+
+.schedule-title p {
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+/* Calendar Card */
+.calendar-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.calendar-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.calendar-toolbar h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-btn.active {
+  background-color: #065f46;
+  color: #ffffff;
+  border: none;
+}
+
+.nav-btn.disabled {
+  background-color: #f9fafb;
+  color: #9ca3af;
+  border: 1px solid #e5e7eb;
+}
+
+.nav-btn.today-btn {
+  width: auto;
+  padding: 0 0.75rem;
+  background-color: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.nav-btn.today-btn:hover {
+  background-color: #f9fafb;
+}
+
+.nav-btn.today-btn:disabled {
+  color: #9ca3af;
+  background-color: #f9fafb;
+  cursor: default;
+}
+
+/* 7-Column Grid */
+.weekdays-grid,
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.weekdays-grid {
+  background-color: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 0.5rem 0;
+  letter-spacing: 0.05em;
+}
+
+/* Day Cells */
+.day-cell {
+  min-height: 76px;
+  padding: 0.625rem 0.75rem;
+  border-right: 1px solid #f3f4f6;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.day-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.day-cell:nth-last-child(-n + 7) {
+  border-bottom: none;
+}
+
+.day-cell.muted {
+  background-color: #f9fafb;
+  color: #9ca3af;
+}
+
+.day-cell.selected {
+  background-color: #f4f7f5;
+}
+
+.day-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: #065f46;
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.empty-state {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* Outline / Secondary Buttons */
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  color: #065f46;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background-color: #f9fafb;
+}
+
+/* Tabs Bar */
+.tabs-bar {
+  display: flex;
+  gap: 2rem;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 1.5rem;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.75rem 0.25rem;
+  margin-bottom: -1px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  color: #065f46;
+  border-bottom-color: #065f46;
+}
+
+/* Your Shift Banner */
+.your-shift-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #f4f7f5;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.125rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #4b5563;
+  margin-bottom: 0.35rem;
+}
+
+.shift-primary-text {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.shift-secondary-text {
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* Available Swaps Header & Dropdown Filters */
+.swaps-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.section-heading {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.filter-controls {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.filter-select {
+  background-color: #ffffff;
+  color: #065f46;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.45rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Swap List Cards */
+.swaps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.swap-card {
+  display: grid;
+  grid-template-columns: 1.4fr 1.2fr auto;
+  align-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.125rem 1.5rem;
+  background-color: #ffffff;
+}
+
+.swap-offerer {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
