@@ -64,6 +64,8 @@ class Employee(Base):
     __tablename__ = "Employees"
 
     employee_id = Column(Integer, primary_key=True)
+    username = Column(String)
+    password = Column(String)
     employee_name = Column(String)
     phone_number = Column(String)
     email = Column(String)
