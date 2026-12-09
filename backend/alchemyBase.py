@@ -55,8 +55,7 @@ class FeedingSchedule(Base):
     # Again, same "reverse" foreign key relationship
     animal = relationship(
         "Animal",
-        back_populates="feeding_schedule",
-        uselist=False,
+        back_populates="feeding_schedule"
     )
 
 class Employee(Base):
@@ -139,8 +138,7 @@ class Animal(Base):
     )
     feeding_schedule_id = Column(
         Integer,
-        ForeignKey("Feeding Schedules.feeding_schedule_id"),
-        unique=True,
+        ForeignKey("Feeding Schedules.feeding_schedule_id")
     )
 
     species = Column(String)
