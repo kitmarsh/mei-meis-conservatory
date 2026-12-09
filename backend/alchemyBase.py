@@ -68,6 +68,8 @@ class Employee(Base):
     email = Column(String)
     employee_type = Column(String)
     employee_availability = Column(String)
+    login_username = Column(String)
+    login_password = Column(String)
 
     # Again, same "reverse" foreign key relationship
     employee_shifts = relationship(

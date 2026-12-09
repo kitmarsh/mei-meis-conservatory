@@ -14,7 +14,7 @@ with open("pw.txt", "r") as f:
     password = f.read().strip()
 
 # Create "engine" using connection string.
-engine = create_engine(f'postgresql://neondb_owner:{password}@ep-wandering-dust-bd5i971w.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require')
+engine = create_engine(f'postgresql://neondb_owner:{password}@ep-tiny-wind-bdlre029.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require')
 
 Session = sessionmaker(bind=engine)
 session = Session()
@@ -42,14 +42,14 @@ def main_menu():
             print("Invalid option. Try again.")
 
 def search_animals():
-    search_term = input("Enter an animal name or species: ").strip()
+    search_term = input("Enter an animal name or description (snow leopard): ").strip()
     search_pattern = f"%{search_term}%" # for similar matching
 
     animals = session.query(Animal).filter((Animal.name.ilike(search_pattern)) | (Animal.animal_desc.ilike(search_pattern))).all()
 
     if animals:
         for animal in animals:
-            print(f"Name: {animal.name}")
+            print(f"\nName: {animal.name}")
             print(f"Species: {animal.species}")
             print(f"Description: {animal.animal_desc}")
             print(f"Date of Birth: {animal.date_of_birth}")
