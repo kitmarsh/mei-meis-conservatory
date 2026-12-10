@@ -163,7 +163,7 @@ body {
 
 /*Home Page*/
 /* My Schedule */
-.btn-schedule {
+.btn-schedule, .btn-animals {
   display: flex;
   justify-content: center;
   align-items: center;
