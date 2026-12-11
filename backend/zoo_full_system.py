@@ -213,6 +213,7 @@ def search_animals():
         if animals:
             for animal in animals:
                 print(f"\nName: {animal.name}")
+                print(f"Animal ID: {animal.animal_id}")
                 print(f"Species: {animal.species}")
                 print(f"Description: {animal.animal_desc}")
                 print(f"Date of Birth: {animal.date_of_birth}")
