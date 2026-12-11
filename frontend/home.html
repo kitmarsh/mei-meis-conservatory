@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
@@ -40,14 +40,14 @@
         </div>
         <div class ="animal-content">
                 <p class="animal-description">Paws at you</p>
-                <img src="Meimei.jpg" alt="Mei Mei the Snow Leopard" class="animal-image">
+                <img src= "{{ url_for('static', filename='Meimei.jpg') }}" alt="MeiMei" class="animal-image">
             </div>
     </section>
 
     <!-- Zoo Map Container -->
     <section class="map-section">
       <!-- Replace 'image.png' with your actual map image filename -->
-      <img src="zoo.png" alt="Zoo Map" class="zoo-map">
+      <img src="{{ url_for('static', filename='zoo.png') }}" alt="Zoo Map" class="zoo-map">
     </section>
 
   </main>
