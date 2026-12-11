@@ -60,8 +60,69 @@ body {
   text-decoration: none;
 }
 
-.btn-login:hover {
-  background-color: #044734;
+/* Pop-up box styling */
+.modal {
+    border: none;
+    border-radius: 10px;
+    padding: 24px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    font-family: inherit;
+}
+
+/* Darkens the background behind the pop-up */
+.modal::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    color: #0e6043; /* Matches your green theme */
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #666;
+}
+
+.modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.modal-content input {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.btn-submit {
+    margin-top: 8px;
+    padding: 10px;
+    background-color: #0e6043;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-submit:hover {
+    background-color: #094630;
 }
 
 /* Main Content Area */
@@ -109,7 +170,7 @@ body {
 
 /*Home Page*/
 /* My Schedule */
-.btn-schedule {
+.btn-schedule, .btn-animals {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -281,3 +342,622 @@ color: #000000;
     border-radius: 12px;
 }
 
+/* My Schedule page stuff*/
+/* Shared Green Button */
+.btn-primary {
+  background-color: #065f46;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.625rem 1.125rem;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background-color: #047857;
+}
+
+/* Main Content Area */
+.schedule-container {
+  margin-top: 2rem;
+  padding-bottom: 3rem;
+}
+
+.schedule-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.schedule-title h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+
+.schedule-title p {
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+/* Calendar Card */
+.calendar-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.calendar-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.calendar-toolbar h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-btn.active {
+  background-color: #065f46;
+  color: #ffffff;
+  border: none;
+}
+
+.nav-btn.disabled {
+  background-color: #f9fafb;
+  color: #9ca3af;
+  border: 1px solid #e5e7eb;
+}
+
+.nav-btn.today-btn {
+  width: auto;
+  padding: 0 0.75rem;
+  background-color: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.nav-btn.today-btn:hover {
+  background-color: #f9fafb;
+}
+
+.nav-btn.today-btn:disabled {
+  color: #9ca3af;
+  background-color: #f9fafb;
+  cursor: default;
+}
+
+/* 7-Column Grid */
+.weekdays-grid,
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.weekdays-grid {
+  background-color: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 0.5rem 0;
+  letter-spacing: 0.05em;
+}
+
+/* Day Cells */
+.day-cell {
+  min-height: 76px;
+  padding: 0.625rem 0.75rem;
+  border-right: 1px solid #f3f4f6;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.day-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.day-cell:nth-last-child(-n + 7) {
+  border-bottom: none;
+}
+
+.day-cell.muted {
+  background-color: #f9fafb;
+  color: #9ca3af;
+}
+
+.day-cell.selected {
+  background-color: #f4f7f5;
+}
+
+.day-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: #065f46;
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.empty-state {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* Outline / Secondary Buttons */
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  color: #065f46;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background-color: #f9fafb;
+}
+
+/* Tabs Bar */
+.tabs-bar {
+  display: flex;
+  gap: 2rem;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 1.5rem;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.75rem 0.25rem;
+  margin-bottom: -1px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  color: #065f46;
+  border-bottom-color: #065f46;
+}
+
+/* Your Shift Banner */
+.your-shift-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #f4f7f5;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.125rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #4b5563;
+  margin-bottom: 0.35rem;
+}
+
+.shift-primary-text {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.shift-secondary-text {
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* Available Swaps Header & Dropdown Filters */
+.swaps-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.section-heading {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.filter-controls {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.filter-select {
+  background-color: #ffffff;
+  color: #065f46;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.45rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Swap List Cards */
+.swaps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.swap-card {
+  display: grid;
+  grid-template-columns: 1.4fr 1.2fr auto;
+  align-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.125rem 1.5rem;
+  background-color: #ffffff;
+}
+
+.swap-offerer {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+/* =========================================
+   ANIMALS DIRECTORY & EDITOR PAGE
+   ========================================= */
+
+
+/* Main Workspace */
+.zd-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 2rem 3rem 2rem;
+}
+
+.zd-page-header h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.zd-page-header p {
+  font-size: 0.92rem;
+  color: #6b7280;
+}
+
+.zd-split-layout {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .zd-split-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Search & Filter Bar */
+.zd-filter-bar {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.zd-filter-bar input,
+.zd-filter-bar select,
+.zd-form-group input,
+.zd-form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-family: 'Inter', sans-serif;
+  color: #111827;
+  background-color: #ffffff;
+}
+
+.zd-filter-bar input {
+  flex: 1;
+}
+
+.zd-filter-bar select {
+  width: auto;
+  min-width: 165px;
+  cursor: pointer;
+}
+
+.zd-filter-bar input:focus,
+.zd-filter-bar select:focus,
+.zd-form-group input:focus,
+.zd-form-group textarea:focus {
+  outline: 2px solid #065F46;
+  border-color: transparent;
+}
+
+/* Cards & Table */
+.zd-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background-color: #ffffff;
+}
+
+.zd-table-card {
+  overflow: hidden;
+}
+
+.zd-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.zd-card-header h2,
+.zd-edit-header h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.zd-badge {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  color: #6b7280;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+
+.zd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.zd-table th {
+  text-align: left;
+  font-weight: 500;
+  color: #6b7280;
+  font-size: 0.78rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.zd-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.zd-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.zd-table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.zd-table tbody tr.zd-selected {
+  background-color: #eef7f3;
+}
+
+.zd-row-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.zd-table tbody tr.zd-selected .zd-row-name {
+  color: #065F46;
+  font-weight: 600;
+}
+
+.zd-text-right {
+  text-align: right;
+}
+
+.zd-action-btn {
+  background: none;
+  border: none;
+  color: #065F46;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.zd-card-footer {
+  padding: 0.75rem 1.25rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+/* Photo Thumbnails */
+.zd-photo-preview {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 0.85rem;
+}
+
+.zd-photo-preview.zd-large {
+  width: 68px;
+  height: 68px;
+  border-radius: 8px;
+  font-size: 1.4rem;
+}
+
+.zd-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Right-Hand Edit Panel */
+.zd-edit-card {
+  padding: 1.25rem;
+}
+
+.zd-edit-subtitle {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 0.15rem;
+}
+
+.zd-photo-section {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.15rem 0;
+}
+
+.zd-label-bold {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.zd-helper-text {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.zd-form-group {
+  margin-bottom: 0.9rem;
+}
+
+.zd-form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.35rem;
+}
+
+.zd-form-group textarea {
+  resize: vertical;
+}
+
+.zd-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.zd-btn-save {
+  background-color: #065F46;
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.zd-btn-save:hover {
+  background-color: #047857;
+}
+
+.zd-btn-secondary {
+  background-color: #ffffff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-block;
+}
+
+.zd-btn-secondary:hover {
+  background-color: #f9fafb;
+}
+
+.zd-btn-sm {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+  margin-top: 0.25rem;
+}
+
+.action-btn,
+.zd-action-btn {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+  color: #065F46;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.action-btn:hover,
+.zd-action-btn:hover {
+  color: #047857;
+  text-decoration: underline;
+}

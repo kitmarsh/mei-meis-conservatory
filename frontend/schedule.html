@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zoo Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="calendar.js" defer></script>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div onclick="window.location.href='home.html'" class="site-name">Mei Mei Conservatory</div>
+    <div class="nav-buttons">
+        <button onclick="window.location.href='schedule.html'" class="btn-schedule">My Schedule</button>
+        <button onclick="window.location.href='animals.html'" class="btn-animals">Our Animals</button>
+        <button onclick="window.location.href='index.html'" class="btn-signout">Sign Out</button>
+    </div>
+  </header>
+
+    <main class="schedule-container">
+    <div class="schedule-header">
+      <div class="schedule-title">
+        <h1>My schedule</h1>
+        <p>Your month at a glance.</p>
+      </div>
+      <button onclick="window.location.href='swaps.html'" class="btn-primary">Swap shifts</button>
+    </div>
+
+    <div class="calendar-card">
+  <div class="calendar-toolbar">
+    <h2 id="month-year-label"></h2>
+    <div class="nav-buttons">
+        <button id="prev-month-btn" class="nav-btn active" aria-label="Previous month">‹</button>
+        <button id="today-btn" class="nav-btn today-btn">Today</button>
+        <button id="next-month-btn" class="nav-btn active" aria-label="Next month">›</button>
+    </div>
+  </div>
+
+  <div class="weekdays-grid">
+    <div class="weekday">MON</div>
+    <div class="weekday">TUE</div>
+    <div class="weekday">WED</div>
+    <div class="weekday">THU</div>
+    <div class="weekday">FRI</div>
+    <div class="weekday">SAT</div>
+    <div class="weekday">SUN</div>
+  </div>
+
+  <!-- JavaScript will automatically generate all day cells here -->
+  <div id="days-grid" class="days-grid"></div>
+</div>
+    </main>
+
+</body>
+</html>
