@@ -1,15 +1,11 @@
+"""Full system to interact with zoo database."""
 # Import necessary modules and models
 from alchemyBase import Base, Habitat, Diet, FeedingSchedule, Employee, EmployeeShift, ShiftSwap, Animal, AnimalNeed
-from sqlalchemy import create_engine, func
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 # Used to strip non-letter characters when generating an email from a name
 import re
-
-# To show the SQL that is running (optional)
-import logging
-#logging.basicConfig()
-#logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)
 
 # This is our "connection" to the database
 with open("pw.txt", "r") as f:
@@ -186,6 +182,7 @@ def update_employee_info():
 
 # Animal sub-menu
 def animal_menu():
+    """Menu for animal configuration."""
     while True:
         print("\n~~~ Animals ~~~")
         print("1. Search for an animal")
@@ -206,6 +203,7 @@ def animal_menu():
             print("Invalid option. Try again.")
 
 def search_animals():
+    """View an animal's information"""
     try:
         search_term = input("Enter an animal name or description (snow leopard): ").strip()
         search_pattern = f"%{search_term}%" # for similar matching
@@ -233,6 +231,7 @@ def search_animals():
         session.rollback()
 
 def add_animal():
+    """Add a new animal to the zoo, the animal could have a new diet and/or feeding schedule as well."""
     try:
         name = input("Enter the animal's name: ").strip()
         species = input("Enter the animal's species (Mammal, Reptile...): ").strip()
@@ -310,17 +309,8 @@ def add_animal():
         session.rollback()
         print(f"Unable to add animal: {error}")
 
-def add_diet():
-    diet_group = input("Enter the diet group (Carnivore, Herbivore...): ").strip()
-    food_items = input("Enter the food items: ").strip()
-
-    new_diet = Diet(diet_group=diet_group, food_items=food_items)
-    session.add(new_diet)
-    session.flush()  # gets the new diet_id without committing yet
-
-    return new_diet.diet_id
-
 def update_animal_info():
+    """Update an animal's diet, feeding schedule, or special needs."""
     try:
         animal_id = int(input("Enter the animal's ID you'd like to make updates to: ").strip())
         animal = session.query(Animal).filter_by(animal_id=animal_id).first()
@@ -354,12 +344,14 @@ def update_animal_info():
             for feeding_schedule in feeding_schedules:
                 print(f"{feeding_schedule.feeding_schedule_id}. {feeding_schedule.feeding_times}")
 
-            feeding_schedule_id = int(input("Choose a feeding schedule ID: ").strip())
-            if not any(feeding_schedule.feeding_schedule_id == feeding_schedule_id for feeding_schedule in feeding_schedules):
+            feeding_schedule_choice = int(input("Choose a feeding_schedule_id, or enter 0 to create new schedule: ").strip())
+            if feeding_schedule_choice == 0:
+                animal.feeding_schedule_id = add_feeding_schedule()
+            elif any(feeding_schedule.feeding_schedule_id == feeding_schedule_choice for feeding_schedule in feeding_schedules):
+                animal.feeding_schedule_id = feeding_schedule_choice
+            else:
                 print("Invalid feeding schedule ID.")
                 return
-
-            animal.feeding_schedule_id = feeding_schedule_id
 
         elif field_to_update == "3": # Special Needs update
             print("Current Special Needs:")
@@ -402,7 +394,27 @@ def update_animal_info():
     except Exception as error:
         session.rollback()
         print(f"Unable to update animal: {error}")
+# Animal Helpers
+def add_diet():
+    """Helper method to add a new diet to Diets table"""
+    diet_group = input("Enter the diet group (Carnivore, Herbivore...): ").strip()
+    food_items = input("Enter the food items: ").strip()
 
+    new_diet = Diet(diet_group=diet_group, food_items=food_items)
+    session.add(new_diet)
+    session.flush()  # gets the new diet_id without committing yet
+
+    return new_diet.diet_id
+
+def add_feeding_schedule():
+    """Helper method to add a new feeding schedule to FeedingSchedule table"""
+    input_feeding_schedule = input("Enter the feeding schedule (Tuesdays and Thursdays, Three times daily...): ").strip()
+
+    new_feeding_schedule = FeedingSchedule(feeding_times=input_feeding_schedule)
+    session.add(new_feeding_schedule)
+    session.flush()
+
+    return new_feeding_schedule.feeding_schedule_id
 
 # Run the main menu
 if __name__ == "__main__":
