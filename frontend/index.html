@@ -7,28 +7,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- Top Navigation -->
-  {% include '_navbar.html' %}
+  <header class="navbar" style="padding: 0 80px;">
+    <div class="site-name">Mei Mei Conservatory</div>
+    <a href="login.html" class="btn-login" style="text-decoration: none;">Log in</a>
+  </header>
 
   <!-- Main Content -->
   <main class="main-container">
-    
-    <!-- Hero / Welcome Section -->
     <section class="hero-copy">
       <h1 class="page-title">Welcome!</h1>
       <p class="subtitle">Please sign in to see your schedule</p>
     </section>
 
-    <!-- Zoo Map Container -->
     <section class="map-section">
-      <!-- Replace 'image.png' with your actual map image filename -->
-      <img src="{{ url_for('static', filename='images/zoo.png') }}" alt="Zoo Map" class="zoo-map">
+      <img src="zoo.png" alt="Zoo Map" class="zoo-map">
     </section>
-
   </main>
 
 </body>
