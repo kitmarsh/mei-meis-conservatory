@@ -993,6 +993,48 @@ color: #000000;
   line-height: 1.5;
 }
 
+.nav-form { margin: 0; }
+.navbar .nav-buttons { gap: 16px; }
+
+
+/* =========================================
+   DEDICATED LOGIN PAGE (from the static site)
+   ========================================= */
+.login-page-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - 140px);
+  padding: 2rem 1.5rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.login-card-header {
+  margin-bottom: 1.5rem;
+}
+
+.login-card-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #065F46;
+  margin-bottom: 0.4rem;
+}
+
+.login-card-header p {
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
 .login-form {
   display: flex;
   flex-direction: column;
@@ -1032,4 +1074,47 @@ color: #000000;
   border-radius: 6px;
   padding: 0.55rem 0.75rem;
   font-size: 0.825rem;
+}
+
+/* =========================================
+   FLASK ADDITIONS
+   ========================================= */
+
+/* The static page set these inline on the header and link. */
+.login-navbar {
+  padding: 0 80px;
+}
+
+.login-navbar .site-name {
+  text-decoration: none;
+}
+
+/* Flash messages above the form */
+.login-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
+}
+
+/* Non-error flash messages, e.g. "You have been logged out." */
+.login-notice {
+  color: #065F46;
+  background-color: #f4f7f5;
+  border: 1px solid #d1e7dd;
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.825rem;
+}
+
+/* Per-field validation errors under an input */
+.login-field-error {
+  font-size: 0.8125rem;
+  color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .login-navbar {
+    padding: 0 24px;
+  }
 }

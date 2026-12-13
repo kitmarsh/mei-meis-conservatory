@@ -7,14 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="login.js" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
   <!-- Top Navigation -->
-  <header class="navbar" style="padding: 0 80px;">
-    <a href="index.html" class="site-name" style="text-decoration: none;">Mei Mei Conservatory</a>
+  <header class="navbar login-navbar">
+    <a href="{{ url_for('index') }}" class="site-name">Mei Mei Conservatory</a>
   </header>
 
   <!-- Centered Login Card -->
@@ -25,28 +24,35 @@
         <p>Sign in with your conservatory credentials to view your schedule and animal records.</p>
       </div>
 
-      <form id="login-form" class="login-form">
+      {# Flash messages: category "error" is styled red, everything else as a notice. #}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="login-messages">
+            {% for category, message in messages %}
+              <p class="{{ 'login-error' if category == 'error' else 'login-notice' }}" role="status">{{ message }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}" class="login-form">
+        {{ form.hidden_tag() }}
+
         <div class="login-field">
-          <label for="username">Username or Email</label>
-          <input
-            type="text"
-            id="username"
-            required
-            placeholder="jdoe@meimeiconservatory.org"
-          />
+          <label for="username">Username</label>
+          {{ form.username(id='username', autocomplete='username', autofocus=true) }}
+          {% for error in form.username.errors %}
+            <p class="login-field-error">{{ error }}</p>
+          {% endfor %}
         </div>
 
         <div class="login-field">
           <label for="password">Password</label>
-          <input
-            type="password"
-            id="password"
-            required
-            placeholder="••••••••"
-          />
+          {{ form.password(id='password', autocomplete='current-password') }}
+          {% for error in form.password.errors %}
+            <p class="login-field-error">{{ error }}</p>
+          {% endfor %}
         </div>
-
-        <p id="login-error" class="login-error" hidden></p>
 
         <button type="submit" class="btn-submit">Sign In</button>
       </form>
