@@ -12,6 +12,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
+{% for message in get_flashed_messages() %}
+    <p class="flash">{{ message }}</p>
+{% endfor %}
+
 <body>
     <h1>Login Page</h1>
 
@@ -21,8 +25,6 @@
         {{ form.password }}
         {{ form.submit }}
     </form>
-
-    <a href="{{ url_for('register') }}">Don't have an account? Sign Up</a>
 </body>
 
 </html>

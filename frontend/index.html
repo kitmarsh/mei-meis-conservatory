@@ -12,31 +12,7 @@
 <body>
 
   <!-- Top Navigation -->
-  <header class="navbar">
-    <div class="site-name">Mei Mei Conservatory</div>
-    <div class="nav-buttons">
-      <a button class="btn-login" type="button" href="{{url_for('login')}}">Log in</a>
-      <a button class="btn-login" type="button" href="{{url_for('register')}}">Register</a>
-    </div>
-   </header>
-
-<!-- Login Pop-up Modal -->
-<!-- <dialog id="login-modal" class="modal">
-    <form id="login-form" class="modal-content">
-        <div class="modal-header">
-            <h2>Staff Log In</h2>
-            <button type="button" id="close-login" class="close-btn"> X </button>
-        </div>
-        
-        <label for="username">Username or Email</label>
-        <input type="text" id="username" required placeholder="jdoe@meimeiconservatory.org">
-
-        <label for="password">Password</label>
-        <input type="password" id="password" required placeholder="••••••••">
-
-        <button type="submit" class="btn-submit">Sign In</button>
-    </form>
-</dialog> -->
+  {% include '_navbar.html' %}
 
   <!-- Main Content -->
   <main class="main-container">
@@ -50,7 +26,7 @@
     <!-- Zoo Map Container -->
     <section class="map-section">
       <!-- Replace 'image.png' with your actual map image filename -->
-      <img src="{{ url_for('static', filename='zoo.png') }}" alt="Zoo Map" class="zoo-map">
+      <img src="{{ url_for('static', filename='images/zoo.png') }}" alt="Zoo Map" class="zoo-map">
     </section>
 
   </main>

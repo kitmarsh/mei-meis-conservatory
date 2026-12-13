@@ -1,0 +1,19 @@
+{# Shared top navigation. Shows different links for logged-in and logged-out visitors. #}
+<header class="navbar">
+  {% if current_user.is_authenticated %}
+    <a href="{{ url_for('home') }}" class="site-name">Mei Mei Conservatory</a>
+    <div class="nav-buttons">
+      <a href="{{ url_for('schedule') }}" class="btn-schedule">My Schedule</a>
+      <a href="{{ url_for('animals') }}" class="btn-animals">Our Animals</a>
+      <form action="{{ url_for('logout') }}" method="post" class="nav-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-signout">Sign Out</button>
+      </form>
+    </div>
+  {% else %}
+    <a href="{{ url_for('index') }}" class="site-name">Mei Mei Conservatory</a>
+    <div class="login-buttons">
+      <a href="{{ url_for('login') }}" class="btn-login">Log in</a>
+    </div>
+  {% endif %}
+</header>

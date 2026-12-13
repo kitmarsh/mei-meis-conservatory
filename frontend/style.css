@@ -139,6 +139,21 @@ body {
   margin-bottom: 24px;
 }
 
+.hero-layout {
+  display: flex;
+  justify-content: space-between; 
+  align-items: flex-start; 
+  gap: 32px;
+}
+
+.hero-text {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .page-title {
   font-weight: 700;
   font-size: 64px;
@@ -316,30 +331,31 @@ color: #000000;
 }
 
 .animal-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    width: 100%;
-    gap: 32px;
-    margin-top: 0px;
-    margin-bottom: 0px;
+  display: block;
 }
+
 .animal-description {
-    font-family: 'Inter', sans-serif;
-    font-style: normal;
-    font-weight: 400;
-    font-size: 20px;
-    line-height: 26px;
-    max-width: 450px;
-    letter-spacing: -0.02em;
-    color: #000000;
-  margin-top: 0px;
+  max-width: 450px;
+  margin-bottom: 12px;
+}
+
+.animal-content ul {
+  padding-left: 1.25rem;
+  margin-bottom: 12px;
+}
+
+.animal-content p {
+  margin-bottom: 8px;
 }
 
 .animal-image {
-    width: 350px;           
-    object-fit: cover;
-    border-radius: 12px;
+  flex: 0 0 350px;
+  width: 350px;
+  height: auto;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 4px solid #065F46;
+  border-radius: 12px;
 }
 
 /* My Schedule page stuff*/
@@ -519,6 +535,62 @@ color: #000000;
   font-size: 0.8125rem;
   color: #6b7280;
 }
+
+.day-cell { display: flex; flex-direction: column; gap: 4px; min-height: 84px; }
+.day-cell.has-shift { /* e.g. a subtle highlight */ background: #eaf5ec; }
+.shift-tag {
+  font-size: 0.7rem;
+  margin-top: 4px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #2e7d32;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-chip {
+  display: flex; gap: 4px; align-items: center;
+  width: 100%; padding: 2px 6px; border: 0; border-radius: 4px;
+  font: inherit; font-size: 0.72rem; text-align: left; cursor: pointer;
+  color: #fff; overflow: hidden; white-space: nowrap;
+}
+.chip-place { overflow: hidden; text-overflow: ellipsis; }
+.chip-time { font-weight: 700; }
+.shift-chip.past { opacity: 0.5; }
+.shift-chip:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+/* One color per habitat; 6 slots covers your 5 habitats */
+.habitat-0 { background: #6b7280; }
+.habitat-1 { background: #7a5c3e; }  /* Rugged Mountains */
+.habitat-2 { background: #2b6cb0; }  /* Polar Circle */
+.habitat-3 { background: #2f855a; }  /* Tropic Zone */
+.habitat-4 { background: #b7791f; }  /* Temperate Territory */
+.habitat-5 { background: #6b8e23; }  /* Central Garden */
+
+.shift-detail { margin-top: 16px; padding: 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+
+a.btn-primary {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.shift-detail {
+  position: static;          /* make sure nothing positions it over the grid */
+  clear: both;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+.shift-detail[hidden] { display: none; }
+
+.shift-detail h3 { margin-bottom: 4px; }
+.shift-detail p  { margin-bottom: 4px; }
+.shift-detail ul { margin: 8px 0 14px 1.25rem; }
 
 /* Outline / Secondary Buttons */
 .btn-outline {
@@ -961,3 +1033,11 @@ color: #000000;
   color: #047857;
   text-decoration: underline;
 }
+
+.site-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav-form { margin: 0; }
+.navbar .nav-buttons { gap: 16px; }

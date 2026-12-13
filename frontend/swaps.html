@@ -4,37 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Shift swaps — Zoo Day</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="swaps.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='swaps.js') }}" defer></script>
 </head>
 <body>
 
   <!-- Top Navigation -->
-  <header class="navbar">
-    <div onclick="window.location.href='home.html'" class="site-name">Mei Mei Conservatory</div>
-    <div class="nav-buttons">
-        <button onclick="window.location.href='schedule.html'" class="btn-schedule">My Schedule</button>
-        <button onclick="window.location.href='animals.html'" class="btn-animals">Our Animals</button>
-        <button onclick="window.location.href='index.html'" class="btn-signout">Sign Out</button>
-    </div>
-  </header>
+  {% include '_navbar.html' %}
+
   <!-- Main Content -->
-  <main class="container">
+  <main class="schedule-container"
+        data-selected-shift="{{ request.args.get('shift', '') }}">
     <!-- Page Header -->
     <div class="schedule-header">
       <div class="schedule-title">
         <h1>Shift swaps</h1>
         <p>Find a shift that fits, or keep track of your swap requests.</p>
       </div>
-      <a href="schedule.html" class="btn-outline">Back to calendar</a>
+      <a href="{{ url_for('schedule') }}" class="btn-outline">Back to calendar</a>
     </div>
 
     <!-- Navigation Tabs -->
     <div class="tabs-bar">
-      <button class="tab-btn active" data-tab="browse">
+      <button type="button" class="tab-btn active" data-tab="browse">
         Browse available swaps · <span id="available-count">0</span>
       </button>
-      <button class="tab-btn" data-tab="requests">
+      <button type="button" class="tab-btn" data-tab="requests">
         My requests · <span id="requests-count">0</span>
       </button>
     </div>
@@ -48,7 +46,7 @@
           <div id="user-shift-datetime" class="shift-primary-text">Loading shift...</div>
           <div id="user-shift-meta" class="shift-secondary-text"></div>
         </div>
-        <button id="change-shift-btn" class="btn-outline">Change shift</button>
+        <button type="button" id="change-shift-btn" class="btn-outline">Change shift</button>
       </div>
 
       <!-- List Toolbar & Filters -->
@@ -58,24 +56,25 @@
           <p id="swaps-subtitle" class="shift-secondary-text">Loading available shifts...</p>
         </div>
         <div class="filter-controls">
-          <select id="month-filter" class="filter-select">
+          <select id="month-filter" class="filter-select" aria-label="Filter by month">
             <option value="all">All months</option>
           </select>
-          <select id="role-filter" class="filter-select">
+          <select id="role-filter" class="filter-select" aria-label="Filter by role">
             <option value="all">All roles</option>
           </select>
         </div>
       </div>
 
-      <!-- Dynamic SQL Swap Cards Container -->
+      <!-- JavaScript renders swap cards here -->
       <div id="swaps-list" class="swaps-list"></div>
     </section>
 
-    <!-- My Requests Tab Content (Hidden by default) -->
+    <!-- My Requests Tab Content (hidden by default) -->
     <section id="requests-section" hidden>
       <div id="requests-list" class="swaps-list"></div>
     </section>
 
+    <!-- Remove this note once real data is loading -->
     <p class="empty-state">
       Sample shifts for illustration. A swap stays pending until the required approvals are complete.
     </p>

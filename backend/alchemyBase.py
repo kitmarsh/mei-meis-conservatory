@@ -63,8 +63,6 @@ class Employee(Base):
     __tablename__ = "Employees"
 
     employee_id = Column(Integer, primary_key=True)
-    username = Column(String)
-    password = Column(String)
     employee_name = Column(String)
     phone_number = Column(String)
     email = Column(String)
@@ -150,6 +148,7 @@ class Animal(Base):
     date_of_birth = Column(String)
     animal_desc = Column(String)
     weight = Column(DECIMAL)
+    image_filename = Column(String)
 
     # Normal relationships, the same "info" as the foreign keys
     # but it's defining the relationship between the classes
