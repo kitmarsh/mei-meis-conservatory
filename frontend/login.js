@@ -1,28 +1,40 @@
-const modal = document.getElementById('login-modal');
-const openBtn = document.getElementById('open-login');
-const closeBtn = document.getElementById('close-login');
-const loginForm = document.getElementById('login-form');
+const loginForm = document.getElementById("login-form");
+const errorMsg = document.getElementById("login-error");
 
-// Open the pop-up when "Log in" is clicked
-openBtn.addEventListener('click', () => {
-    modal.showModal();
-});
+if (loginForm) {
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorMsg.hidden = true;
 
-// Close the pop-up when the "X" is clicked
-closeBtn.addEventListener('click', () => {
-    modal.close();
-});
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
 
-// Close if the user clicks outside the pop-up box
-modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-        modal.close();
+    /*
+    // --- BACKEND HANDOFF EXAMPLE ---
+    // Uncomment when your backend team finishes POST /api/login:
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        errorMsg.textContent = data.message || "Invalid username or password.";
+        errorMsg.hidden = false;
+        return;
+      }
+    } catch (err) {
+      errorMsg.textContent = "Unable to connect to server.";
+      errorMsg.hidden = false;
+      return;
     }
-});
+    */
 
-// Handle form submission (e.g., redirect to your welcome page)
-loginForm.addEventListener('submit', (e) => {
-    e.preventDefault(); // Prevents default page reload
-    // Replace 'dashboard.html' with the actual filename of your "Welcome John Doe!" page
-    window.location.href = 'home.html';
-});
+    // Temporary front-end redirect (change to "home.html" or "schedule.html" as needed)
+    if (username && password) {
+      window.location.href = "home.html";
+    }
+  });
+}
