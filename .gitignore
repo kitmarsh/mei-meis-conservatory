@@ -1,0 +1,7 @@
+.env
+backend/pw.txt
+venv/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
