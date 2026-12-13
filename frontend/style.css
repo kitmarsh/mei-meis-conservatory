@@ -13,6 +13,13 @@ body {
   margin: 0 auto;
 }
 
+.site-name,
+.btn-schedule,
+.btn-animals,
+.btn-signout {
+    text-decoration: none;
+}
+
 /* Navigation Bar */
 .navbar {
     display: flex;
@@ -132,6 +139,29 @@ body {
   margin-bottom: 24px;
 }
 
+.hero-layout {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 40px;
+    width: 100%;
+}
+
+.hero-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.animal-image {
+    width: 350px;
+    height: 300px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 3px solid #065F46;
+    flex-shrink: 0;
+}
+
 .page-title {
   font-weight: 700;
   font-size: 64px;
@@ -211,10 +241,11 @@ letter-spacing: -0.02em;
 color: #000000;
 }
 .shift-details {
-  display: inline-block; /* Shrinks the box width to match "Today's shift" */
-  text-align: center;    /* Centers the time and location under the heading */
+  display: block; /* Shrinks the box width to match "Today's shift" */
+  text-align: left;    /* Centers the time and location under the heading */
   margin-bottom: 20px;   /* Keeps spacing before Animal of the Day */
 }
+
 /* 7:00AM - 3:30PM */
 .shift-time {
 font-family: 'Inter', sans-serif;
@@ -257,8 +288,8 @@ letter-spacing: -0.02em;
 color: #000000;
 }
 .animal-of-the-day {
-  display: inline-block; /* Shrinks the box width to match "Today's shift" */
-  text-align: center;    /* Centers the time and location under the heading */
+  display: block; /* Shrinks the box width to match "Today's shift" */
+  text-align: left;    /* Centers the time and location under the heading */
   margin-bottom: 20px;   /* Keeps spacing before Animal of the Day */
 }
 /* 7:00AM - 3:30PM */
@@ -292,8 +323,9 @@ color: #000000;
 
 /* Animal details */
 .animal-info {
- display: flex;
-    align-items: left;
+  display: flex;
+  align-items: left;
+  margin-bottom: 8px;
     
 }
 
@@ -309,14 +341,22 @@ color: #000000;
 }
 
 .animal-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    display: block;
     width: 100%;
-    gap: 32px;
-    margin-top: 0px;
-    margin-bottom: 0px;
+    
 }
+
+.animal-content ul {
+    padding-left: 25px;
+    margin-top: 8px;
+}
+
+.animal-content li {
+    padding-left: 5px;
+    margin-bottom: 6px;
+    line-height: 1.5;
+}
+
 .animal-description {
     font-family: 'Inter', sans-serif;
     font-style: normal;
@@ -329,10 +369,12 @@ color: #000000;
   margin-top: 0px;
 }
 
-.animal-image {
-    width: 350px;           
+.animal-thumbnail {
+    width: 65px;
+    height: 65px;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: 8px;
+    display: block;
 }
 
 /* My Schedule page stuff*/
@@ -467,15 +509,62 @@ color: #000000;
 }
 
 /* Day Cells */
-.day-cell {
-  min-height: 76px;
-  padding: 0.625rem 0.75rem;
-  border-right: 1px solid #f3f4f6;
-  border-bottom: 1px solid #f3f4f6;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #111827;
+.day-cell { display: flex; flex-direction: column; gap: 4px; min-height: 84px; }
+.day-cell.has-shift { /* e.g. a subtle highlight */ background: #eaf5ec; }
+.shift-tag {
+  font-size: 0.7rem;
+  margin-top: 4px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #2e7d32;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.shift-chip {
+  display: flex; gap: 4px; align-items: center;
+  width: 100%; padding: 2px 6px; border: 0; border-radius: 4px;
+  font: inherit; font-size: 0.72rem; text-align: left; cursor: pointer;
+  color: #fff; overflow: hidden; white-space: nowrap;
+}
+.chip-place { overflow: hidden; text-overflow: ellipsis; }
+.chip-time { font-weight: 700; }
+.shift-chip.past { opacity: 0.5; }
+.shift-chip:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+/* One color per habitat; 6 slots covers your 5 habitats */
+.habitat-0 { background: #6b7280; }
+.habitat-1 { background: #7a5c3e; }  /* Rugged Mountains */
+.habitat-2 { background: #2b6cb0; }  /* Polar Circle */
+.habitat-3 { background: #2f855a; }  /* Tropic Zone */
+.habitat-4 { background: #b7791f; }  /* Temperate Territory */
+.habitat-5 { background: #6b8e23; }  /* Central Garden */
+
+.shift-detail { margin-top: 16px; padding: 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+
+a.btn-primary {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.shift-detail {
+  position: static;          /* make sure nothing positions it over the grid */
+  clear: both;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+.shift-detail[hidden] { display: none; }
+
+.shift-detail h3 { margin-bottom: 4px; }
+.shift-detail p  { margin-bottom: 4px; }
+.shift-detail ul { margin: 8px 0 14px 1.25rem; }
+
 
 .day-cell:nth-child(7n) {
   border-right: none;
@@ -702,6 +791,40 @@ color: #000000;
   font-family: 'Inter', sans-serif;
   color: #111827;
   background-color: #ffffff;
+}
+
+
+/* Edit Animal Dropdowns */
+.zd-form-group select {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-family: 'Inter', sans-serif;
+    color: #111827;
+    background-color: #ffffff;
+    cursor: pointer;
+    appearance: auto;
+}
+
+/* Dropdown focus */
+.zd-form-group select:focus {
+    outline: 2px solid #065F46;
+    border-color: transparent;
+}
+
+/* Dropdown hover */
+.zd-form-group select:hover {
+    border-color: #065F46;
+}
+
+/* Dropdown options */
+.zd-form-group select option {
+    font-family: 'Inter', sans-serif;
+    padding: 8px;
+    background-color: #ffffff;
+    color: #111827;
 }
 
 .zd-filter-bar input {
@@ -1117,4 +1240,90 @@ color: #000000;
   .login-navbar {
     padding: 0 24px;
   }
+}
+
+/* ===== Swaps page additions: append to the end of style.css ===== */
+
+section[hidden],
+.swap-message[hidden],
+.shift-picker[hidden] {
+  display: none;
+}
+
+.tabs-bar .tab-btn span {
+  display: inline-block;
+  min-width: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  text-align: center;
+}
+
+.tabs-bar .tab-btn span.count-alert {
+  background-color: #065f46;
+  color: #ffffff;
+}
+
+.swap-message {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  background-color: #ecfdf5;
+  color: #065f46;
+  font-size: 0.875rem;
+}
+
+.swap-message.error {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.shift-picker {
+  margin-top: 0.5rem;
+  max-width: 100%;
+}
+
+.swap-card {
+  gap: 1rem;
+}
+
+.swap-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.swap-actions .btn-primary,
+.swap-actions .btn-outline {
+  font-size: 0.8125rem;
+  padding: 0.5rem 1rem;
+}
+
+.btn-primary:disabled,
+.btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-pending { background-color: #fef3c7; color: #92400e; }
+.status-approved { background-color: #d1fae5; color: #065f46; }
+.status-declined,
+.status-cancelled { background-color: #f3f4f6; color: #6b7280; }
+
+@media (max-width: 800px) {
+  .swap-card { grid-template-columns: 1fr; }
+  .swap-actions { justify-content: flex-start; }
+  .tabs-bar { gap: 1rem; overflow-x: auto; }
+  .tab-btn { white-space: nowrap; }
 }

@@ -1,230 +1,358 @@
-// 1. Mock Data (Replace with backend GET response later)
-let animals = [
-  {
-    id: 1,
-    code: "ZD-001",
-    name: "Po",
-    species: "Red panda",
-    habitat: "Temperate Territory",
-    photoUrl: "",
-    feedingSchedule: "Morning and afternoon. See the approved care plan for details.",
-    careNotes: "Check the daily keeper log for enrichment and any updates to the care plan."
-  },
-  {
-    id: 2,
-    code: "ZD-002",
-    name: "Mei Mei",
-    species: "Snow leopard",
-    habitat: "Temperate Territory",
-    photoUrl: "",
-    feedingSchedule: "Once daily in the late afternoon.",
-    careNotes: "Monitor cold-weather enrichment platforms."
-  },
-  {
-    id: 3,
-    code: "ZD-003",
-    name: "Momo",
-    species: "Japanese macaque",
-    habitat: "Temperate Territory",
-    photoUrl: "",
-    feedingSchedule: "Morning foraging mix and afternoon produce.",
-    careNotes: "Observe troop social dynamics near hot spring pool."
-  },
-  {
-    id: 4,
-    code: "ZD-004",
-    name: "Arlington",
-    species: "Polar bear",
-    habitat: "Polar Circle",
-    photoUrl: "",
-    feedingSchedule: "Morning fish scatter and afternoon enrichment feed.",
-    careNotes: "Water chiller logs verified every 4 hours."
-  },
-  {
-    id: 5,
-    code: "ZD-005",
-    name: "Private",
-    species: "Gentoo penguin",
-    habitat: "Penguins & Puffins",
-    photoUrl: "",
-    feedingSchedule: "Hand-fed herring twice daily.",
-    careNotes: "Track nesting pebble behavior during spring."
-  }
-];
 
-// 2. Application State
-let selectedAnimalId = animals[0].id;
-let searchQuery = "";
-let selectedHabitat = "ALL";
-let pendingPhotoUrl = "";
+document.addEventListener('DOMContentLoaded', () => {
+    const tableBody = document.getElementById('animalsTableBody');
+    const totalBadge = document.getElementById('totalBadge');
+    const showingCount = document.getElementById('showingCount');
 
-// 3. DOM Elements
-const tableBody = document.getElementById("animalsTableBody");
-const searchInput = document.getElementById("searchInput");
-const habitatFilter = document.getElementById("habitatFilter");
-const totalBadge = document.getElementById("totalBadge");
-const showingCount = document.getElementById("showingCount");
+    const searchInput = document.getElementById('searchInput');
+    const habitatFilter = document.getElementById('habitatFilter');
 
-const editForm = document.getElementById("editForm");
-const editSubtitle = document.getElementById("editSubtitle");
-const formPhotoPreview = document.getElementById("formPhotoPreview");
-const photoStatusText = document.getElementById("photoStatusText");
-const photoInput = document.getElementById("photoInput");
+    const editForm = document.getElementById('editForm');
+    const photoInput = document.getElementById('photoInput');
 
-const nameInput = document.getElementById("animalName");
-const speciesInput = document.getElementById("animalSpecies");
-const habitatInput = document.getElementById("animalHabitat");
-const feedingInput = document.getElementById("feedingSchedule");
-const notesInput = document.getElementById("careNotes");
-const cancelBtn = document.getElementById("cancelBtn");
+    let animals = [];
+    let selectedAnimalId = null;
 
-// 4. Initialize Page
-function init() {
-  populateHabitatDropdown();
-  renderTable();
-  loadAnimalIntoForm(selectedAnimalId);
-}
+    // Load animals from Flask
+    async function loadAnimals() {
+        try {
+            const response = await fetch('/api/animals');
 
-// Populate unique habitats into filter select
-function populateHabitatDropdown() {
-  const uniqueHabitats = [...new Set(animals.map((a) => a.habitat))];
-  habitatFilter.innerHTML = `<option value="ALL">All habitats</option>`;
-  uniqueHabitats.forEach((habitat) => {
-    const option = document.createElement("option");
-    option.value = habitat;
-    option.textContent = habitat;
-    habitatFilter.appendChild(option);
-  });
-}
+            if (!response.ok) {
+                throw new Error('Could not load animals.');
+            }
 
-// Filter & render table rows
-function renderTable() {
-  const filtered = animals.filter((animal) => {
-    const matchesSearch =
-      animal.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      animal.species.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesHabitat =
-      selectedHabitat === "ALL" || animal.habitat === selectedHabitat;
-    return matchesSearch && matchesHabitat;
-  });
+            animals = await response.json();
 
-  tableBody.innerHTML = "";
+            populateHabitatFilter();
+            displayAnimals(animals);
 
-  filtered.forEach((animal) => {
-    const isSelected = animal.id === selectedAnimalId;
-    const tr = document.createElement("tr");
-    if (isSelected) tr.classList.add("selected");
+        } catch (error) {
+            console.error(error);
+            tableBody.innerHTML =
+                '<tr><td colspan="5">Unable to load animals.</td></tr>';
+        }
+    }
 
-    const photoHTML = animal.photoUrl
-      ? `<img src="${animal.photoUrl}" alt="${animal.name}" />`
-      : `<span>🖼️</span>`;
+    // Load habitats from Flask
+    async function loadHabitats() {
+        try {
+            const response = await fetch('/api/habitats');
 
-    tr.innerHTML = `
-      <td><div class="photo-preview">${photoHTML}</div></td>
-      <td class="animal-name">${animal.name}</td>
-      <td>${animal.species}</td>
-      <td>${animal.habitat}</td>
-      <td class="text-right">
-        <button type="button" class="action-btn">
-          ${isSelected ? "Editing" : "Edit"}
-        </button>
-      </td>
-    `;
+            if (!response.ok) {
+                throw new Error('Could not load habitats.');
+            }
 
-    tr.addEventListener("click", () => {
-      selectedAnimalId = animal.id;
-      loadAnimalIntoForm(animal.id);
-      renderTable();
+            const habitats = await response.json();
+            const select = document.getElementById('animalHabitat');
+
+            select.innerHTML =
+                '<option value="">Select a habitat</option>';
+
+            habitats.forEach(habitat => {
+                const option = document.createElement('option');
+                option.value = habitat.id;
+                option.textContent = habitat.name;
+                select.appendChild(option);
+            });
+
+        } catch (error) {
+            console.error('Habitat loading error:', error);
+        }
+    }
+
+    // Populate the directory filter
+    function populateHabitatFilter() {
+        const habitats = [
+            ...new Set(animals.map(a => a.habitat).filter(Boolean))
+        ];
+
+        habitatFilter.innerHTML =
+            '<option value="ALL">All habitats</option>';
+
+        habitats.forEach(habitat => {
+            const option = document.createElement('option');
+            option.value = habitat;
+            option.textContent = habitat;
+            habitatFilter.appendChild(option);
+        });
+    }
+
+    // Display animal records
+    function displayAnimals(data) {
+        tableBody.innerHTML = '';
+
+        data.forEach(animal => {
+            const row = document.createElement('tr');
+
+            const photoCell = document.createElement('td');
+
+            if (animal.image_filename) {
+              const img = document.createElement('img');
+
+              img.src = `/frontend/images/${encodeURIComponent(animal.image_filename)}`;
+              img.alt = animal.name;
+              img.className = 'animal-thumbnail';
+
+              img.onerror = () => {
+                  photoCell.textContent = 'Image unavailable';
+              };
+
+              photoCell.appendChild(img);
+            } else {
+              photoCell.textContent = 'No photo';
+            }
+
+            const nameCell = document.createElement('td');
+            nameCell.textContent = animal.name || '';
+
+            const speciesCell = document.createElement('td');
+            speciesCell.textContent = animal.species || '';
+
+            const habitatCell = document.createElement('td');
+            habitatCell.textContent = animal.habitat || 'Unknown';
+
+            const actionCell = document.createElement('td');
+            actionCell.className = 'zd-text-right';
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Edit';
+            button.className = 'zd-btn-secondary';
+
+            button.addEventListener('click', () => {
+                selectAnimal(animal);
+            });
+
+            actionCell.appendChild(button);
+
+            row.append(
+                photoCell,
+                nameCell,
+                speciesCell,
+                habitatCell,
+                actionCell
+            );
+
+            tableBody.appendChild(row);
+        });
+
+        totalBadge.textContent = `${animals.length} records`;
+
+        showingCount.textContent =
+            `Showing ${data.length} of ${animals.length} records`;
+    }
+
+    // Select animal for editing
+    function selectAnimal(animal) {
+        selectedAnimalId = animal.animal_id;
+
+        document.getElementById('animalName').value =
+            animal.name || '';
+
+        document.getElementById('animalSpecies').value =
+            animal.species || '';
+
+        document.getElementById('animalHabitat').value =
+            animal.habitat_id || '';
+
+        document.getElementById('feedingSchedule').value =
+            animal.feeding_schedule_id || '';
+
+        document.getElementById('careNotes').value =
+            animal.care_notes || '';
+
+        document.getElementById('editSubtitle').textContent =
+            `Editing ${animal.name}`;
+
+        editForm.dataset.animalId = animal.animal_id;
+
+        const preview =
+            document.getElementById('formPhotoPreview');
+
+        preview.innerHTML = '';
+
+        if (animal.image_filename) {
+          const img = document.createElement('img');
+
+          img.src = `/frontend/images/${encodeURIComponent(animal.image_filename)}`;
+          img.alt = animal.name;
+
+          img.onerror = () => {
+              preview.textContent = 'Image unavailable';
+          };
+
+          preview.appendChild(img);
+        } else {
+          preview.textContent = '🖼️';
+        }
+    }
+
+    // Search and filter
+    function filterAnimals() {
+        const search = searchInput.value.toLowerCase();
+        const habitat = habitatFilter.value;
+
+        const filtered = animals.filter(animal => {
+            const matchesSearch =
+                (animal.name || '').toLowerCase().includes(search) ||
+                (animal.species || '').toLowerCase().includes(search);
+
+            const matchesHabitat =
+                habitat === 'ALL' || animal.habitat === habitat;
+
+            return matchesSearch && matchesHabitat;
+        });
+
+        displayAnimals(filtered);
+    }
+
+    searchInput.addEventListener('input', filterAnimals);
+    habitatFilter.addEventListener('change', filterAnimals);
+
+    // Save edited animal
+    editForm.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        if (!selectedAnimalId) {
+            alert('Please select an animal first.');
+            return;
+        }
+
+        const formData = new FormData();
+
+        formData.append(
+            'name',
+            document.getElementById('animalName').value
+        );
+
+        formData.append(
+            'species',
+            document.getElementById('animalSpecies').value
+        );
+
+        formData.append(
+            'habitat_id',
+            document.getElementById('animalHabitat').value
+        );
+
+        formData.append(
+            'feeding_schedule',
+            document.getElementById('feedingSchedule').value
+        );
+
+        formData.append(
+            'care_notes',
+            document.getElementById('careNotes').value
+        );
+
+        if (photoInput.files[0]) {
+            formData.append('photo', photoInput.files[0]);
+        }
+
+        try {
+            const response = await fetch(
+                `/api/animals/${selectedAnimalId}`,
+                {
+                    method: 'POST',
+                    body: formData
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || 'Could not save changes.');
+            }
+
+            alert('Animal updated successfully!');
+
+            await loadAnimals();
+
+            const updatedAnimal = animals.find(
+                a => a.animal_id === selectedAnimalId
+            );
+
+            if (updatedAnimal) {
+                selectAnimal(updatedAnimal);
+            }
+
+        } catch (error) {
+            alert(error.message);
+        }
     });
 
-    tableBody.appendChild(tr);
-  });
+    // Cancel editing
+    document.getElementById('cancelBtn').addEventListener('click', () => {
+        const animal = animals.find(
+            a => a.animal_id === selectedAnimalId
+        );
 
-  totalBadge.textContent = `${animals.length} records`;
-  showingCount.textContent = `Showing ${filtered.length} of ${animals.length} records`;
+        if (animal) {
+            selectAnimal(animal);
+        }
+    });
+
+    // Photo preview
+    photoInput.addEventListener('change', () => {
+        const file = photoInput.files[0];
+
+        if (!file) return;
+
+        const preview =
+            document.getElementById('formPhotoPreview');
+
+        preview.innerHTML = '';
+
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = 'New animal photo';
+
+        preview.appendChild(img);
+
+        document.getElementById('photoStatusText').textContent =
+            file.name;
+    });
+
+    // Initialize page
+    
+    async function init() {
+      await Promise.all([
+        loadHabitats(),
+        loadFeedingSchedules(),
+        loadAnimals()
+      ]);
+    }
+
+    init();
+});
+
+
+async function loadFeedingSchedules() {
+    try {
+        const response = await fetch('/api/feeding-schedules');
+
+        if (!response.ok) {
+            throw new Error('Could not load feeding schedules.');
+        }
+
+        const schedules = await response.json();
+
+        const select = document.getElementById('feedingSchedule');
+
+        select.innerHTML =
+            '<option value="">Select a feeding schedule</option>';
+
+        schedules.forEach(schedule => {
+            const option = document.createElement('option');
+
+            option.value = schedule.id;
+            option.textContent = schedule.name;
+
+            select.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error('Feeding schedule loading error:', error);
+    }
 }
-
-// Load selected record into right-hand form
-function loadAnimalIntoForm(id) {
-  const animal = animals.find((a) => a.id === id);
-  if (!animal) return;
-
-  editSubtitle.textContent = `${animal.name} · ${animal.code}`;
-  nameInput.value = animal.name;
-  speciesInput.value = animal.species;
-  habitatInput.value = animal.habitat;
-  feedingInput.value = animal.feedingSchedule;
-  notesInput.value = animal.careNotes;
-
-  pendingPhotoUrl = animal.photoUrl;
-  updateFormPhotoPreview(animal.photoUrl);
-}
-
-function updateFormPhotoPreview(url) {
-  if (url) {
-    formPhotoPreview.innerHTML = `<img src="${url}" alt="Animal preview" />`;
-    photoStatusText.textContent = "Photo attached";
-  } else {
-    formPhotoPreview.innerHTML = `<span>🖼️</span>`;
-    photoStatusText.textContent = "No photo added";
-  }
-}
-
-// 5. Event Listeners
-searchInput.addEventListener("input", (e) => {
-  searchQuery = e.target.value;
-  renderTable();
-});
-
-habitatFilter.addEventListener("change", (e) => {
-  selectedHabitat = e.target.value;
-  renderTable();
-});
-
-photoInput.addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  pendingPhotoUrl = URL.createObjectURL(file);
-  updateFormPhotoPreview(pendingPhotoUrl);
-});
-
-cancelBtn.addEventListener("click", () => {
-  loadAnimalIntoForm(selectedAnimalId);
-});
-
-// Save changes (Ready for backend API integration)
-editForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const updatedData = {
-    name: nameInput.value.trim(),
-    species: speciesInput.value.trim(),
-    habitat: habitatInput.value.trim(),
-    feedingSchedule: feedingInput.value.trim(),
-    careNotes: notesInput.value.trim(),
-    photoUrl: pendingPhotoUrl
-  };
-
-  /* 
-  // --- BACKEND HANDOFF EXAMPLE ---
-  // When your team's API is ready, uncomment this block:
-  const response = await fetch(`/api/animals/${selectedAnimalId}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(updatedData)
-  });
-  const savedRecord = await response.json();
-  */
-
-  // Update local state
-  animals = animals.map((animal) =>
-    animal.id === selectedAnimalId ? { ...animal, ...updatedData } : animal
-  );
-
-  populateHabitatDropdown();
-  habitatFilter.value = selectedHabitat;
-  loadAnimalIntoForm(selectedAnimalId);
-  renderTable();
-});
-
-init();
