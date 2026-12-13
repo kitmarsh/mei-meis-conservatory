@@ -7,48 +7,66 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-  <!-- Top Navigation -->
-  <header class="navbar">
-    <div onclick="window.location.href='home.html'" class="site-name">Mei Mei Conservatory</div>
-    <div class="nav-buttons">
-        <button onclick="window.location.href='schedule.html'" class="btn-schedule">My Schedule</button>
-        <button onclick="window.location.href='animals.html'" class="btn-animals">Our Animals</button>
-        <button onclick="window.location.href='index.html'" class="btn-signout">Sign Out</button>
-    </div>
-  </header>
+  {% include '_navbar.html' %}
 
-  <!-- Main Content -->
   <main class="main-container">
-    
-    <!-- Hero / Welcome Section -->
+
     <section class="hero-copy">
-      <h1 class="page-title">Welcome John Doe!</h1>
-        <div class="shift-details">
-            <p class="shift">Today's shift</p>
-            <p class="shift-time">7:00 AM - 3:30 PM</p>
-            <p class="shift-location">Polar Zone</p>
-        </div>
-        <div class="animal-of-the-day">
-            <p class="animal-title">Animal of the Day</p>
-            <p class="animal-name">Mei Mei</p>
-        </div>
-        <div class="animal-info">
-            <p class="animal-details">Animal Details</p>
-        </div>
-        <div class ="animal-content">
-                <p class="animal-description">Paws at you</p>
-                <img src="Meimei.jpg" alt="Mei Mei the Snow Leopard" class="animal-image">
+      <h1 class="page-title">Welcome, {{ current_user.employee_name or current_user.login_username }}!</h1>
+
+      <div class="hero-layout">
+        <div class="hero-text">
+          <div class="shift-details">
+            {% if shift %}
+              <p class="shift">
+                {% if is_today %}Today's shift{% else %}Next shift: {{ shift_date.strftime('%a, %b %d') }}{% endif %}
+              </p>
+              <p class="shift-time">{{ shift_start }}{% if shift_end %} - {{ shift_end }}{% endif %}</p>
+              <p class="shift-location">{{ habitat.habitat_name if habitat else 'No habitat assigned' }}</p>
+            {% else %}
+              <p class="shift">No upcoming shifts</p>
+            {% endif %}
+          </div>
+
+          {% if animal %}
+            <div class="animal-of-the-day">
+              <p class="animal-title">Your Animal</p>
+              <p class="animal-name">{{ animal.name }}</p>
             </div>
+
+            <div class="animal-info">
+              <p class="animal-details">Animal Details</p>
+            </div>
+
+            <div class="animal-content">
+              <p class="animal-description">{{ animal.animal_desc }}</p>
+              <ul>
+                <li>Species: {{ animal.species }}</li>
+                <li>Born: {{ animal.date_of_birth }}</li>
+                <li>Weight: {{ animal.weight }}</li>
+                {% if animal.diet %}<li>Diet: {{ animal.diet.food_items }}</li>{% endif %}
+                {% if animal.feeding_schedule %}<li>Feeding: {{ animal.feeding_schedule.feeding_times }}</li>{% endif %}
+              </ul>
+              {% for need in animal.animal_needs %}
+                <p><strong>{{ need.need_desc }}:</strong> {{ need.care_instructions }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if animal and animal.image_filename %}
+          <img src="{{ url_for('static', filename='images/' ~ animal.image_filename) }}"
+              alt="{{ animal.name }}" class="animal-image">
+        {% endif %}
+      </div>
     </section>
 
-    <!-- Zoo Map Container -->
     <section class="map-section">
-      <!-- Replace 'image.png' with your actual map image filename -->
-      <img src="zoo.png" alt="Zoo Map" class="zoo-map">
+      <img src="{{ url_for('static', filename='images/zoo.png') }}" alt="Zoo Map" class="zoo-map">
     </section>
 
   </main>
