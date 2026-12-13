@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="app.js" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body>
    <!-- Top Navigation -->
@@ -54,7 +54,6 @@
                 </tr>
               </thead>
               <tbody id="animalsTableBody">
-                <!-- Rows injected by app.js -->
               </tbody>
             </table>
           </div>
@@ -101,12 +100,22 @@
 
           <div class="zd-form-group">
             <label for="animalHabitat">Habitat</label>
-            <input type="text" id="animalHabitat" required />
+            <select id="animalHabitat" required>
+              <option value="">Select a habitat</option>
+            </select>
           </div>
 
           <div class="zd-form-group">
             <label for="feedingSchedule">Feeding schedule</label>
-            <textarea id="feedingSchedule" rows="3"></textarea>
+            <select id="feedingSchedule" required>
+              <option value="">Select a feeding schedule</option>
+              <option value="Once daily">Once daily</option>
+              <option value="Twice daily">Twice daily</option>
+              <option value="Three times daily">Three times daily</option>
+              <option value="Every other day">Every other day</option>
+              <option value="Weekly">Weekly</option>
+              <option value="As needed">As needed</option>
+            </select>
           </div>
 
           <div class="zd-form-group">

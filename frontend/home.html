@@ -23,7 +23,7 @@
           <div class="shift-details">
             {% if shift %}
               <p class="shift">
-                {% if is_today %}Today's shift{% else %}Next shift: {{ shift_date.strftime('%a, %b %d') }}{% endif %}
+            {% if is_today %}Today's shift{% else %}Next shift: {{ shift_date.strftime('%a, %b %d') }}{% endif %}
               </p>
               <p class="shift-time">{{ shift_start }}{% if shift_end %} - {{ shift_end }}{% endif %}</p>
               <p class="shift-location">{{ habitat.habitat_name if habitat else 'No habitat assigned' }}</p>
@@ -44,16 +44,17 @@
 
             <div class="animal-content">
               <p class="animal-description">{{ animal.animal_desc }}</p>
+              <br>
               <ul>
                 <li>Species: {{ animal.species }}</li>
                 <li>Born: {{ animal.date_of_birth }}</li>
                 <li>Weight: {{ animal.weight }}</li>
                 {% if animal.diet %}<li>Diet: {{ animal.diet.food_items }}</li>{% endif %}
                 {% if animal.feeding_schedule %}<li>Feeding: {{ animal.feeding_schedule.feeding_times }}</li>{% endif %}
-              </ul>
-              {% for need in animal.animal_needs %}
-                <p><strong>{{ need.need_desc }}:</strong> {{ need.care_instructions }}</p>
+                {% for need in animal.animal_needs %}
+                <li><strong>{{ need.need_desc }}:</strong> {{ need.care_instructions }}</li>
               {% endfor %}
+              </ul>
             </div>
           {% endif %}
         </div>

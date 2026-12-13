@@ -34,10 +34,17 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.utils import secure_filename
 from wtforms import PasswordField, StringField, SubmitField
 from wtforms.validators import InputRequired, Length
 
-from backend.alchemyBase import EmployeeShift
+from backend.alchemyBase import (
+    EmployeeShift,
+    ShiftSwap,
+    Animal,
+    Habitat,
+    FeedingSchedule,
+)
 
 load_dotenv()  # No-op when there is no .env file (e.g. on the host).
 
@@ -273,7 +280,156 @@ def schedule():
 @login_required
 def animals():
     """Animal directory page."""
-    return render_template('animals.html')
+
+    all_animals = db.session.execute(
+        select(Animal).order_by(Animal.animal_id)
+    ).scalars().all()
+
+    return render_template(
+        'animals.html',
+        animals=all_animals
+    )
+
+
+@app.route('/api/animals/<int:animal_id>', methods=['POST'])
+@login_required
+def update_animal(animal_id):
+
+    animal = db.session.get(Animal, animal_id)
+
+    if animal is None:
+        return jsonify(error='Animal not found.'), 404
+
+    name = request.form.get('name', '').strip()
+    species = request.form.get('species', '').strip()
+    habitat_id = request.form.get('habitat_id', type=int)
+    feeding_schedule_id = request.form.get('feeding_schedule',type=int)    
+    care_notes = request.form.get('care_notes', '').strip()
+
+    if not name or not species or not habitat_id:
+        return jsonify(error='Name, species and habitat are required.'), 400
+
+    habitat = db.session.get(Habitat, habitat_id)
+
+    if habitat is None:
+        return jsonify(error='Invalid habitat.'), 400
+
+    animal.name = name
+    animal.species = species
+    animal.habitat_id = habitat_id
+    animal.feeding_schedule = feeding_schedule
+    animal.feeding_schedule_id = feeding_schedule_id
+
+    photo = request.files.get('photo')
+
+    if feeding_schedule_id:
+        schedule = db.session.get(
+            FeedingSchedule,
+            feeding_schedule_id
+        )
+        if schedule is None:
+            return jsonify(error='Invalid feeding schedule.'), 400
+
+    if schedule is None:
+        return jsonify(error='Invalid feeding schedule.'), 400
+
+    if photo and photo.filename:
+        filename = secure_filename(photo.filename)
+
+        if not filename:
+            return jsonify(error='Invalid image filename.'), 400
+
+        extension = os.path.splitext(filename)[1].lower()
+
+        if extension not in ('.jpg', '.jpeg', '.png', '.webp', '.gif'):
+            return jsonify(error='Unsupported image format.'), 400
+
+        image_folder = os.path.join(app.static_folder, 'images')
+        os.makedirs(image_folder, exist_ok=True)
+
+        new_filename = f'animal_{animal_id}{extension}'
+        photo.save(os.path.join(image_folder, new_filename))
+
+        animal.image_filename = new_filename
+
+    if animal.animal_needs:
+        animal.animal_needs[0].care_instructions = care_notes
+
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception('Could not update animal')
+        return jsonify(error='Could not save animal changes.'), 500
+
+    return jsonify(
+        message='Animal updated successfully.',
+        id=animal.animal_id,
+        name=animal.name,
+        species=animal.species,
+        image=animal.image_filename
+    )
+
+
+@app.route('/api/habitats')
+@login_required
+def get_habitats():
+    habitats = db.session.execute(
+        select(Habitat).order_by(Habitat.habitat_name)
+    ).scalars().all()
+
+    return jsonify([
+        {
+            'id': habitat.habitat_id,
+            'name': habitat.habitat_name
+        }
+        for habitat in habitats
+    ])
+
+
+
+@app.route('/api/animals')
+@login_required
+def get_animals():
+    all_animals = db.session.execute(
+        select(Animal).order_by(Animal.animal_id)
+    ).scalars().all()
+
+    return jsonify([
+        {
+            'animal_id': animal.animal_id,
+            'name': animal.name,
+            'species': animal.species,
+            'habitat_id': animal.habitat_id,
+            'habitat': (
+                animal.habitat.habitat_name
+                if animal.habitat else None
+            ),
+            'image_filename': animal.image_filename,
+            'feeding_schedule_id': animal.feeding_schedule_id,
+            'feeding_schedule': (
+                animal.feeding_schedule.feeding_times
+                if animal.feeding_schedule else ''
+            ),
+        }
+        for animal in all_animals
+    ])
+
+
+@app.route('/api/feeding-schedules')
+@login_required
+def get_feeding_schedules():
+    schedules = db.session.execute(
+        select(FeedingSchedule)
+    ).scalars().all()
+
+    return jsonify([
+        {
+            'id': schedule.feeding_schedule_id,
+            'name': schedule.feeding_times
+        }
+        for schedule in schedules
+    ])
 
 
 @app.route('/swaps')
@@ -325,6 +481,252 @@ def my_shifts():
                 if habitat else []),
         })
     return jsonify(shifts)
+
+
+# --------------------------------------------------------------------------
+# Routes: shift swaps API
+# --------------------------------------------------------------------------
+
+SWAP_PENDING = 'pending'
+SWAP_APPROVED = 'approved'
+SWAP_DECLINED = 'declined'
+SWAP_CANCELLED = 'cancelled'
+
+
+def _json_error(message, status):
+    """Return a JSON error response."""
+    return jsonify(error=message), status
+
+
+def _is_upcoming(shift):
+    """True if the shift is dated today or later."""
+    shift_day = parse_shift_date(shift.date)
+    return shift_day is not None and shift_day >= date.today()
+
+
+def _is_pending(swap):
+    """True if the swap request is still waiting for an answer."""
+    return (swap.request_status or '').lower() == SWAP_PENDING
+
+
+def _display_name(employee):
+    """Best human-readable name for an employee."""
+    if employee is None:
+        return 'Unknown'
+    return employee.employee_name or employee.login_username
+
+
+def _shift_dict(shift):
+    """Serialize a shift for the swaps API (None if the shift is missing)."""
+    if shift is None:
+        return None
+    shift_day = parse_shift_date(shift.date)
+    start, end = shift_times(shift)
+    return {
+        'id': shift.shift_id,
+        'date': shift_day.isoformat() if shift_day else None,
+        'start': start,
+        'end': end,
+        'habitat': shift.habitat.habitat_name if shift.habitat else None,
+    }
+
+
+def _swap_dict(swap, shifts_by_id, employees):
+    """Serialize a swap request with both shifts and both employees."""
+    return {
+        'id': swap.swap_id,
+        'status': (swap.request_status or SWAP_PENDING).lower(),
+        'requester': _display_name(employees.get(swap.requester_id)),
+        'recipient': _display_name(employees.get(swap.recipient_id)),
+        'offered': _shift_dict(shifts_by_id.get(swap.offered_shift_id)),
+        'requested': _shift_dict(shifts_by_id.get(swap.requested_shift_id)),
+    }
+
+
+def _commit_or_error(action):
+    """Commit the session; return a JSON error response on failure."""
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception('Could not %s swap', action)
+        return _json_error('Could not save the change.', 500)
+    return None
+
+
+def _pending_swap_for(swap_id, role):
+    """Load a pending swap the current user may act on.
+
+    role is 'requester' (who sent it) or 'recipient' (who received it).
+    Returns (swap, None) or (None, error_response).
+    """
+    swap = db.session.get(ShiftSwap, swap_id)
+    if swap is None:
+        return None, _json_error('Swap not found.', 404)
+    owner_id = swap.requester_id if role == 'requester' else swap.recipient_id
+    if owner_id != current_user.employee_id:
+        return None, _json_error('You cannot change this request.', 403)
+    if not _is_pending(swap):
+        return None, _json_error('This request is no longer pending.', 409)
+    return swap, None
+
+
+@app.route('/api/swaps')
+@login_required
+def swaps_overview():
+    """Everything the swaps page needs in one call.
+
+    Returns the user's upcoming shifts, coworkers' upcoming shifts that could
+    be requested, and the swap requests the user sent and received.
+    """
+    me = current_user.employee_id
+    shifts = db.session.execute(select(EmployeeShift)).scalars().all()
+    shifts_by_id = {s.shift_id: s for s in shifts}
+    employees = {
+        e.employee_id: e
+        for e in db.session.execute(select(Employee)).scalars().all()
+    }
+
+    def sort_key(shift):
+        return (parse_shift_date(shift.date) or date.max,
+                shift.start_time or '')
+
+    upcoming = sorted((s for s in shifts if _is_upcoming(s)), key=sort_key)
+
+    my_shifts = [_shift_dict(s) for s in upcoming if s.employee_id == me]
+
+    available = []
+    for shift in upcoming:
+        if shift.employee_id in (me, None):
+            continue
+        owner = employees.get(shift.employee_id)
+        item = _shift_dict(shift)
+        item['employee'] = _display_name(owner)
+        item['role'] = owner.employee_type if owner else None
+        available.append(item)
+
+    swaps = db.session.execute(
+        select(ShiftSwap)
+        .where(or_(ShiftSwap.requester_id == me,
+                   ShiftSwap.recipient_id == me))
+        .order_by(ShiftSwap.swap_id.desc())
+    ).scalars().all()
+
+    return jsonify({
+        'my_shifts': my_shifts,
+        'available': available,
+        'outgoing': [_swap_dict(s, shifts_by_id, employees)
+                     for s in swaps if s.requester_id == me],
+        'incoming': [_swap_dict(s, shifts_by_id, employees)
+                     for s in swaps if s.recipient_id == me],
+    })
+
+
+@app.route('/api/swaps', methods=['POST'])
+@login_required
+def create_swap():
+    """Request a swap: offer one of my shifts for a coworker's shift."""
+    data = request.get_json(silent=True) or {}
+    offered_id = data.get('offered_shift_id')
+    requested_id = data.get('requested_shift_id')
+    if not isinstance(offered_id, int) or not isinstance(requested_id, int):
+        return _json_error('Choose both shifts.', 400)
+
+    offered = db.session.get(EmployeeShift, offered_id)
+    requested = db.session.get(EmployeeShift, requested_id)
+    if offered is None or requested is None:
+        return _json_error('Shift not found.', 404)
+
+    me = current_user.employee_id
+    if offered.employee_id != me:
+        return _json_error('You can only offer your own shifts.', 403)
+    if requested.employee_id in (me, None):
+        return _json_error("Choose a coworker's shift.", 400)
+    if not (_is_upcoming(offered) and _is_upcoming(requested)):
+        return _json_error('Only upcoming shifts can be swapped.', 400)
+
+    existing = db.session.execute(
+        select(ShiftSwap).where(
+            ShiftSwap.offered_shift_id == offered_id,
+            ShiftSwap.requested_shift_id == requested_id)
+    ).scalars().all()
+    if any(_is_pending(s) for s in existing):
+        return _json_error('You already requested this swap.', 409)
+
+    swap = ShiftSwap(
+        offered_shift_id=offered_id,
+        requested_shift_id=requested_id,
+        requester_id=me,
+        recipient_id=requested.employee_id,
+        request_status=SWAP_PENDING,
+    )
+    db.session.add(swap)
+    error = _commit_or_error('create')
+    if error:
+        return error
+    return jsonify(id=swap.swap_id), 201
+
+
+@app.route('/api/swaps/<int:swap_id>/cancel', methods=['POST'])
+@login_required
+def cancel_swap(swap_id):
+    """The requester withdraws a pending request."""
+    swap, error = _pending_swap_for(swap_id, 'requester')
+    if error:
+        return error
+    swap.request_status = SWAP_CANCELLED
+    return _commit_or_error('cancel') or jsonify(status=SWAP_CANCELLED)
+
+
+@app.route('/api/swaps/<int:swap_id>/decline', methods=['POST'])
+@login_required
+def decline_swap(swap_id):
+    """The recipient turns down a pending request."""
+    swap, error = _pending_swap_for(swap_id, 'recipient')
+    if error:
+        return error
+    swap.request_status = SWAP_DECLINED
+    return _commit_or_error('decline') or jsonify(status=SWAP_DECLINED)
+
+
+@app.route('/api/swaps/<int:swap_id>/accept', methods=['POST'])
+@login_required
+def accept_swap(swap_id):
+    """The recipient accepts: the two shifts change owners."""
+    swap, error = _pending_swap_for(swap_id, 'recipient')
+    if error:
+        return error
+
+    offered = db.session.get(EmployeeShift, swap.offered_shift_id)
+    requested = db.session.get(EmployeeShift, swap.requested_shift_id)
+    still_valid = (
+        offered is not None and requested is not None
+        and offered.employee_id == swap.requester_id
+        and requested.employee_id == swap.recipient_id
+        and _is_upcoming(offered) and _is_upcoming(requested))
+    if not still_valid:
+        swap.request_status = SWAP_CANCELLED
+        return (_commit_or_error('expire')
+                or _json_error('A shift changed, so this request expired.',
+                               409))
+
+    offered.employee_id = swap.recipient_id
+    requested.employee_id = swap.requester_id
+    swap.request_status = SWAP_APPROVED
+
+    # Any other pending request that involves either shift is now stale.
+    shift_ids = [offered.shift_id, requested.shift_id]
+    others = db.session.execute(
+        select(ShiftSwap).where(
+            or_(ShiftSwap.offered_shift_id.in_(shift_ids),
+                ShiftSwap.requested_shift_id.in_(shift_ids)),
+            ShiftSwap.swap_id != swap.swap_id)
+    ).scalars().all()
+    for other in others:
+        if _is_pending(other):
+            other.request_status = SWAP_CANCELLED
+
+    return _commit_or_error('accept') or jsonify(status=SWAP_APPROVED)
 
 
 # --------------------------------------------------------------------------

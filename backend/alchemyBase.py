@@ -215,3 +215,6 @@ class ShiftSwap(Base):
         foreign_keys=[requested_shift_id],
         back_populates="requested_swaps",
     )
+
+    requester_id = Column(Integer, ForeignKey("Employees.employee_id"))
+    recipient_id = Column(Integer, ForeignKey("Employees.employee_id"))
