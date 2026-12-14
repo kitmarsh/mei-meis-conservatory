@@ -70,6 +70,7 @@ class Employee(Base):
     employee_availability = Column(String)
     login_username = Column(String)
     login_password = Column(String)
+    dev_plain_password = Column(String)
 
     # Again, same "reverse" foreign key relationship
     employee_shifts = relationship(
@@ -85,14 +86,8 @@ class EmployeeShift(Base):
 
     # now this defines columns that are foreign keys.
     # in this case, the employee and habitat for the shift
-    employee_id = Column(
-        Integer,
-        ForeignKey("Employees.employee_id"),
-    )
-    habitat_id = Column(
-        Integer,
-        ForeignKey("Habitats.habitat_id"),
-    )
+    employee_id = Column(Integer, ForeignKey("Employees.employee_id"))
+    habitat_id = Column(Integer, ForeignKey("Habitats.habitat_id"))
 
     date = Column(String)
     start_time = Column(String)
@@ -101,14 +96,8 @@ class EmployeeShift(Base):
 
     # Normal relationships, the same "info" as the employee_id and habitat_id foreign keys
     # but it's defining the relationship between the classes
-    employee = relationship(
-        "Employee",
-        back_populates="employee_shifts",
-    )
-    habitat = relationship(
-        "Habitat",
-        back_populates="employee_shifts",
-    )
+    employee = relationship("Employee", back_populates="employee_shifts")
+    habitat = relationship("Habitat", back_populates="employee_shifts")
 
     # same "reverse" foreign key for the shift swaps table
     offered_swaps = relationship(
@@ -125,23 +114,13 @@ class EmployeeShift(Base):
 class Animal(Base):
     """Animals"""
     __tablename__ = "Animals"
-
     animal_id = Column(Integer, primary_key=True)
 
     # now this defines columns that are foreign keys.
     # in this case, the habitat, diet, and feeding schedule for the animal
-    habitat_id = Column(
-        Integer,
-        ForeignKey("Habitats.habitat_id"),
-    )
-    diet_id = Column(
-        Integer,
-        ForeignKey("Diets.diet_id"),
-    )
-    feeding_schedule_id = Column(
-        Integer,
-        ForeignKey("Feeding Schedules.feeding_schedule_id")
-    )
+    habitat_id = Column(Integer, ForeignKey("Habitats.habitat_id"))
+    diet_id = Column(Integer, ForeignKey("Diets.diet_id"))
+    feeding_schedule_id = Column(Integer, ForeignKey("Feeding Schedules.feeding_schedule_id"))
 
     species = Column(String)
     name = Column(String)
@@ -150,61 +129,37 @@ class Animal(Base):
     weight = Column(DECIMAL)
     image_filename = Column(String)
 
-    # Normal relationships, the same "info" as the foreign keys
+# Normal relationships, the same "info" as the foreign keys
     # but it's defining the relationship between the classes
-    habitat = relationship(
-        "Habitat",
-        back_populates="animals",
-    )
-    diet = relationship(
-        "Diet",
-        back_populates="animals",
-    )
-    feeding_schedule = relationship(
-        "FeedingSchedule",
-        back_populates="animal",
-    )
+    habitat = relationship("Habitat", back_populates="animals")
+    diet = relationship("Diet", back_populates="animals")
+    feeding_schedule = relationship("FeedingSchedule", back_populates="animal")
 
     # same "reverse" foreign key for the animal needs table
-    animal_needs = relationship(
-        "AnimalNeed",
-        back_populates="animal",
-    )
+    animal_needs = relationship("AnimalNeed", back_populates="animal")
 
 class AnimalNeed(Base):
     """Animal needs"""
     __tablename__ = "Animal Needs"
 
     need_id = Column(Integer, primary_key=True)
-    animal_id = Column(
-        Integer,
-        ForeignKey("Animals.animal_id"),
-    )
+    animal_id = Column(Integer, ForeignKey("Animals.animal_id"))
     need_desc = Column(String)
     care_instructions = Column(String)
 
     # Relationships
-    animal = relationship(
-        "Animal",
-        back_populates="animal_needs",
-    )
+    animal = relationship("Animal", back_populates="animal_needs")
 
 class ShiftSwap(Base):
     """Shift swaps"""
     __tablename__ = "Shift Swaps"
 
     swap_id = Column(Integer, primary_key=True)
-    offered_shift_id = Column(
-        Integer,
-        ForeignKey("Employee Shifts.shift_id"),
-    )
-    requested_shift_id = Column(
-        Integer,
-        ForeignKey("Employee Shifts.shift_id"),
-    )
+    offered_shift_id = Column(Integer, ForeignKey("Employee Shifts.shift_id"))
+    requested_shift_id = Column(Integer,ForeignKey("Employee Shifts.shift_id"))
     request_status = Column(String)
 
-    # Relationships
+# Relationships
     offered_shift = relationship(
         "EmployeeShift",
         foreign_keys=[offered_shift_id],
