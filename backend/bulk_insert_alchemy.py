@@ -3,12 +3,6 @@ from alchemyBase import Base, Habitat, Diet, FeedingSchedule, Employee, Employee
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
-# to show the sql that is running
-# import logging
-#
-# logging.basicConfig()
-# logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)
-
 # this is our "connection" to the database
 with open("pw.txt", "r") as f:
     password = f.read().strip()
@@ -85,11 +79,11 @@ employee_shifts = [
 session.add_all(employee_shifts)
 
 shift_swaps = [
-    ShiftSwap(swap_id=1, offered_shift_id=2, requested_shift_id=4, request_status="Pending"),
-    ShiftSwap(swap_id=2, offered_shift_id=3, requested_shift_id=5, request_status="Pending"),
-    ShiftSwap(swap_id=3, offered_shift_id=4, requested_shift_id=1, request_status="Rejected"),
-    ShiftSwap(swap_id=4, offered_shift_id=5, requested_shift_id=2, request_status="Rejected"),
-    ShiftSwap(swap_id=5, offered_shift_id=1, requested_shift_id=3, request_status="Cancelled"),
+    ShiftSwap(swap_id=1, offered_shift_id=2, requested_shift_id=4, request_status="Pending", requester_id = 2, recipient_id = 4),
+    ShiftSwap(swap_id=2, offered_shift_id=3, requested_shift_id=5, request_status="Pending", requester_id = 3, recipient_id = 5),
+    ShiftSwap(swap_id=3, offered_shift_id=4, requested_shift_id=1, request_status="Rejected", requester_id = 4, recipient_id = 1),
+    ShiftSwap(swap_id=4, offered_shift_id=5, requested_shift_id=2, request_status="Rejected", requester_id = 5, recipient_id = 2),
+    ShiftSwap(swap_id=5, offered_shift_id=1, requested_shift_id=3, request_status="Cancelled", requester_id = 1, recipient_id = 3),
 ]
 session.add_all(shift_swaps)
 
