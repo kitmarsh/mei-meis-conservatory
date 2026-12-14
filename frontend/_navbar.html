@@ -5,6 +5,10 @@
     <div class="nav-buttons">
       <a href="{{ url_for('schedule') }}" class="btn-schedule">My Schedule</a>
       <a href="{{ url_for('animals') }}" class="btn-animals">Our Animals</a>
+      {% if current_user.is_manager %}
+        <a href="{{ url_for('employee_list') }}" class="btn-animals">Employees</a>
+        <a href="{{ url_for('shift_manage') }}" class="btn-animals">Manage Shifts</a>
+      {% endif %}
       <form action="{{ url_for('logout') }}" method="post" class="nav-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn-signout">Sign Out</button>

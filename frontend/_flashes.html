@@ -1,0 +1,10 @@
+{# Flash messages. Category "error" is styled red; everything else as a notice. #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="admin-messages">
+      {% for category, message in messages %}
+        <p class="admin-message{{ ' error' if category == 'error' else '' }}" role="status">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

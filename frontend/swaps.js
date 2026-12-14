@@ -4,7 +4,8 @@ const TABS = ['browse', 'requests', 'incoming'];
 const STATUS_LABELS = {
   pending: 'Pending',
   approved: 'Approved',
-  declined: 'Declined',
+  rejected: 'Rejected',
+  declined: 'Rejected',
   cancelled: 'Cancelled',
 };
 const MESSAGE_SECONDS = 6;

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Managers only — Zoo Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  {% include '_navbar.html' %}
+
+  <main class="zd-container">
+    <div class="zd-page-header">
+      <div>
+        <h1>This page is for managers</h1>
+        <p>
+          {% if current_user.is_authenticated %}
+            You're signed in as {{ current_user.employee_name or current_user.login_username }}
+            ({{ current_user.employee_type or 'no role set' }}).
+            Adding employees and shifts needs one of these roles: {{ manager_roles|join(', ') }}.
+          {% else %}
+            Sign in with a manager account to continue.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+    <a href="{{ url_for('home') }}" class="zd-btn-secondary admin-link-btn">Back to home</a>
+  </main>
+
+</body>
+</html>

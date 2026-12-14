@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage shifts — Zoo Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% from '_form_macros.html' import render_field %}
+
+  {% include '_navbar.html' %}
+
+  <main class="zd-container">
+    <div class="zd-page-header">
+      <div>
+        <h1>Manage shifts</h1>
+        <p>Add a shift for an employee and see everyone's upcoming schedule.</p>
+      </div>
+    </div>
+
+    {% include '_flashes.html' %}
+
+    {% macro shift_table(rows, empty_text) %}
+      <div class="admin-table-scroll">
+        <table class="zd-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Employee</th>
+              <th>Habitat</th>
+              <th>Attended</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for shift in rows %}
+              <tr{% if editing and editing.shift_id == shift.id %} class="zd-selected"{% endif %}>
+                <td class="zd-row-name">{{ shift.day }}</td>
+                <td>{{ shift.time }}</td>
+                <td>{{ shift.employee }}</td>
+                <td>{{ shift.habitat }}</td>
+                <td>
+                  {% if shift.can_mark %}
+                    <form method="POST" action="{{ url_for('shift_present', shift_id=shift.id) }}" class="admin-inline-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="present" value="{{ '0' if shift.present else '1' }}">
+                      <button type="submit" class="zd-action-btn">{{ 'Present ✓' if shift.present else 'Mark present' }}</button>
+                    </form>
+                  {% else %}
+                    <span class="zd-helper-text">—</span>
+                  {% endif %}
+                </td>
+                <td class="zd-text-right admin-row-actions">
+                  <a class="zd-action-btn" href="{{ url_for('shift_edit', shift_id=shift.id) }}">Edit</a>
+                  <form method="POST" action="{{ url_for('shift_delete', shift_id=shift.id) }}" class="admin-inline-form"
+                        onsubmit="return confirm('Delete this shift? Any swap requests for it will be removed too.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="zd-action-btn admin-danger-text">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6">{{ empty_text }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endmacro %}
+
+    <div class="zd-split-layout">
+      <section>
+        <div class="zd-card zd-table-card">
+          <div class="zd-card-header">
+            <h2>Upcoming shifts</h2>
+            <span class="zd-badge">{{ shifts|length }} shifts</span>
+          </div>
+          {{ shift_table(shifts, 'No upcoming shifts. Use the form to add one.') }}
+        </div>
+
+        <div class="zd-card zd-table-card admin-gap-top">
+          <div class="zd-card-header">
+            <h2>Past {{ recent_days }} days</h2>
+            <span class="zd-badge">{{ recent|length }} shifts</span>
+          </div>
+          {{ shift_table(recent, 'No shifts in the last ' ~ recent_days ~ ' days.') }}
+        </div>
+      </section>
+
+      <aside>
+        <form method="POST" class="zd-card zd-edit-card" novalidate>
+          <div class="zd-edit-header">
+            <h2>{{ 'Edit shift' if editing else 'Add shift' }}</h2>
+            <p class="zd-edit-subtitle">{{ 'Changes show on the employee\'s schedule right away.' if editing else 'The employee will see it on their schedule right away.' }}</p>
+          </div>
+
+          {{ form.hidden_tag() }}
+
+          <div class="admin-form-spacer"></div>
+          {{ render_field(form.employee_id) }}
+          {{ render_field(form.habitat_id) }}
+          {{ render_field(form.date) }}
+          {{ render_field(form.start_time) }}
+          {{ render_field(form.duration, hint='Whole hours, 1–16.') }}
+
+          <div class="zd-form-actions zd-end">
+            {% if editing %}
+              <a href="{{ url_for('shift_manage') }}" class="zd-btn-secondary">Cancel</a>
+            {% endif %}
+            <button type="submit" class="zd-btn-save">{{ 'Save shift' if editing else 'Add shift' }}</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+</body>
+</html>

@@ -1328,3 +1328,276 @@ section[hidden],
   .tabs-bar { gap: 1rem; overflow-x: auto; }
   .tab-btn { white-space: nowrap; }
 }
+/* ===== Employee and shift management: append to the end of style.css ===== */
+
+.admin-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-link-btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.admin-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-form {
+  max-width: 760px;
+  margin-top: 1.5rem;
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+
+.admin-form-spacer {
+  height: 0.75rem;
+}
+
+.zd-form-group select {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-family: 'Inter', sans-serif;
+  color: #111827;
+  background-color: #ffffff;
+}
+
+.zd-form-group select:focus {
+  outline: 2px solid #065F46;
+  border-color: transparent;
+}
+
+.zd-field-error {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: #991b1b;
+}
+
+.admin-messages {
+  margin: 0 0 1rem;
+}
+
+.admin-message {
+  padding: 0.75rem 1rem;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  background-color: #ecfdf5;
+  color: #065f46;
+  font-size: 0.875rem;
+}
+
+.admin-message.error {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+a.zd-action-btn {
+  display: inline;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Animals page ===== */
+.zd-form-group textarea[readonly] {
+  background-color: #f9fafb;
+  color: #4b5563;
+  cursor: default;
+}
+
+.zd-form-group input:disabled,
+.zd-form-group select:disabled,
+.zd-form-group textarea:disabled {
+  background-color: #f9fafb;
+  color: #4b5563;
+}
+
+.zd-table tbody tr.zd-selected {
+  background-color: #eef7f3;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ===== From your partner's style.css (skip any rule you already have) ===== */
+.zd-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.zd-btn-primary {
+  background-color: #0d5c3e;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.65rem 1.1rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.zd-btn-primary:hover {
+  background-color: #09472f;
+}
+
+.zd-form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.zd-form-actions-right {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.zd-btn-danger {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.6rem 0.95rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.zd-btn-danger:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.zd-btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ===== Fixes so the partner's rules fit the new Flask pages ===== */
+/* Forms with only a Save (and Cancel) button keep them on the right. */
+.zd-form-actions.zd-end {
+  justify-content: flex-end;
+}
+
+/* Links styled as the primary button. */
+a.zd-btn-primary,
+a.zd-btn-secondary {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* ---------------------------------------------------------------
+   Unified buttons: Add animal, Add employee, Delete, Add photo
+   match the site's Inter font, #065F46 green and 8px radius.
+   :is() raises specificity so these win over earlier rules.
+   --------------------------------------------------------------- */
+:is(button, a, label).zd-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #ffffff;
+  background: #065F46;
+  border: 1px solid #065F46;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+:is(button, a, label).zd-btn-primary:hover {
+  background: #047857;
+  border-color: #047857;
+}
+
+:is(button, a, label).zd-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+:is(button, a, label).zd-btn-danger:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+:is(button, a, label).zd-btn-primary:focus-visible,
+:is(button, a, label).zd-btn-danger:focus-visible,
+.zd-btn-secondary:focus-visible {
+  outline: 2px solid #065F46;
+  outline-offset: 2px;
+}
+
+.zd-btn-primary:disabled,
+.zd-btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.zd-btn-secondary {
+  font-family: 'Inter', sans-serif;
+}
+
+.zd-btn-sm {
+  padding: 6px 12px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+/* ---- Shift table actions and animal form extras ---- */
+.admin-inline-form { display: inline; margin: 0; }
+.admin-row-actions { white-space: nowrap; }
+.admin-row-actions .zd-action-btn { margin-left: 6px; }
+a.zd-action-btn { text-decoration: none; display: inline-block; }
+.admin-danger-text { color: #b91c1c; }
+.admin-gap-top { margin-top: 1.5rem; }
+.zd-inline-new {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+}
+.zd-inline-new input { margin-top: 6px; }
+.zd-inline-new input:first-child { margin-top: 0; }
+.zd-form-row { display: flex; gap: 12px; }
+.zd-form-row > .zd-form-group { flex: 1; }

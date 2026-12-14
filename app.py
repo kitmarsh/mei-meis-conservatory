@@ -7,11 +7,14 @@ Configuration comes from environment variables (or a local .env file):
 """
 
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal, InvalidOperation
+from functools import wraps
 
 from dotenv import load_dotenv
 from flask import (
     Flask,
+    abort,
     flash,
     jsonify,
     redirect,
@@ -31,19 +34,35 @@ from flask_login import (
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.middleware.proxy_fix import ProxyFix
-from werkzeug.utils import secure_filename
-from wtforms import PasswordField, StringField, SubmitField
-from wtforms.validators import InputRequired, Length
+from wtforms import (
+    DateField,
+    IntegerField,
+    PasswordField,
+    SelectField,
+    StringField,
+    SubmitField,
+    TimeField,
+)
+from wtforms.validators import (
+    InputRequired,
+    Length,
+    NumberRange,
+    Optional,
+    Regexp,
+    ValidationError,
+)
 
 from backend.alchemyBase import (
-    EmployeeShift,
-    ShiftSwap,
     Animal,
-    Habitat,
+    EmployeeShift,
+    AnimalNeed,
+    Diet,
     FeedingSchedule,
+    Habitat,
+    ShiftSwap,
 )
 
 load_dotenv()  # No-op when there is no .env file (e.g. on the host).
@@ -81,6 +100,8 @@ app.config.update(
     SESSION_COOKIE_SAMESITE='Lax',
     # Secure cookies only work over HTTPS, so enable them on the host only.
     SESSION_COOKIE_SECURE=IS_PRODUCTION,
+    # Largest request body Flask will accept (photos are capped below this).
+    MAX_CONTENT_LENGTH=6 * 1024 * 1024,
 )
 
 if IS_PRODUCTION:
@@ -109,6 +130,17 @@ def unauthorized():
 # Models
 # --------------------------------------------------------------------------
 
+# Employee types (lowercase) that may manage employees and shifts.
+# Set MANAGER_ROLES (comma-separated, e.g. "ceo,zookeeper") to change it.
+MANAGER_TYPES = {
+    role.strip().lower()
+    for role in os.environ.get('MANAGER_ROLES', 'ceo').split(',')
+    if role.strip()
+}
+# Employee types (lowercase) that may edit animal records.
+ANIMAL_EDITOR_TYPES = MANAGER_TYPES | {'zookeeper'}
+
+
 class Employee(db.Model, UserMixin):
     """An employee who can log in."""
 
@@ -126,6 +158,17 @@ class Employee(db.Model, UserMixin):
     def get_id(self):
         """Return the ID Flask-Login stores in the session."""
         return str(self.employee_id)
+
+    @property
+    def is_manager(self):
+        """True if this employee may manage employees and shifts."""
+        return (self.employee_type or '').strip().lower() in MANAGER_TYPES
+
+    @property
+    def can_edit_animals(self):
+        """True if this employee may edit animal records."""
+        return (
+            (self.employee_type or '').strip().lower() in ANIMAL_EDITOR_TYPES)
 
 
 @login_manager.user_loader
@@ -188,6 +231,25 @@ def _password_matches(stored_hash, candidate):
         return bcrypt.check_password_hash(stored_hash, candidate)
     except ValueError:
         return False
+
+
+# --------------------------------------------------------------------------
+# Error pages
+# --------------------------------------------------------------------------
+
+@app.errorhandler(403)
+def forbidden(error):
+    """Explain why a page is off limits instead of a bare "Forbidden"."""
+    if request.path.startswith('/api/'):
+        return jsonify(error='You do not have permission to do that.'), 403
+    return render_template(
+        'forbidden.html', manager_roles=sorted(MANAGER_TYPES)), 403
+
+
+@app.errorhandler(413)
+def too_large(error):
+    """Reject oversized uploads with a readable message."""
+    return jsonify(error='That file is too large. Photos must be under 5 MB.'), 413
 
 
 # --------------------------------------------------------------------------
@@ -280,156 +342,7 @@ def schedule():
 @login_required
 def animals():
     """Animal directory page."""
-
-    all_animals = db.session.execute(
-        select(Animal).order_by(Animal.animal_id)
-    ).scalars().all()
-
-    return render_template(
-        'animals.html',
-        animals=all_animals
-    )
-
-
-@app.route('/api/animals/<int:animal_id>', methods=['POST'])
-@login_required
-def update_animal(animal_id):
-
-    animal = db.session.get(Animal, animal_id)
-
-    if animal is None:
-        return jsonify(error='Animal not found.'), 404
-
-    name = request.form.get('name', '').strip()
-    species = request.form.get('species', '').strip()
-    habitat_id = request.form.get('habitat_id', type=int)
-    feeding_schedule_id = request.form.get('feeding_schedule',type=int)    
-    care_notes = request.form.get('care_notes', '').strip()
-
-    if not name or not species or not habitat_id:
-        return jsonify(error='Name, species and habitat are required.'), 400
-
-    habitat = db.session.get(Habitat, habitat_id)
-
-    if habitat is None:
-        return jsonify(error='Invalid habitat.'), 400
-
-    animal.name = name
-    animal.species = species
-    animal.habitat_id = habitat_id
-    animal.feeding_schedule = feeding_schedule
-    animal.feeding_schedule_id = feeding_schedule_id
-
-    photo = request.files.get('photo')
-
-    if feeding_schedule_id:
-        schedule = db.session.get(
-            FeedingSchedule,
-            feeding_schedule_id
-        )
-        if schedule is None:
-            return jsonify(error='Invalid feeding schedule.'), 400
-
-    if schedule is None:
-        return jsonify(error='Invalid feeding schedule.'), 400
-
-    if photo and photo.filename:
-        filename = secure_filename(photo.filename)
-
-        if not filename:
-            return jsonify(error='Invalid image filename.'), 400
-
-        extension = os.path.splitext(filename)[1].lower()
-
-        if extension not in ('.jpg', '.jpeg', '.png', '.webp', '.gif'):
-            return jsonify(error='Unsupported image format.'), 400
-
-        image_folder = os.path.join(app.static_folder, 'images')
-        os.makedirs(image_folder, exist_ok=True)
-
-        new_filename = f'animal_{animal_id}{extension}'
-        photo.save(os.path.join(image_folder, new_filename))
-
-        animal.image_filename = new_filename
-
-    if animal.animal_needs:
-        animal.animal_needs[0].care_instructions = care_notes
-
-    try:
-        db.session.commit()
-    except SQLAlchemyError:
-        db.session.rollback()
-        app.logger.exception('Could not update animal')
-        return jsonify(error='Could not save animal changes.'), 500
-
-    return jsonify(
-        message='Animal updated successfully.',
-        id=animal.animal_id,
-        name=animal.name,
-        species=animal.species,
-        image=animal.image_filename
-    )
-
-
-@app.route('/api/habitats')
-@login_required
-def get_habitats():
-    habitats = db.session.execute(
-        select(Habitat).order_by(Habitat.habitat_name)
-    ).scalars().all()
-
-    return jsonify([
-        {
-            'id': habitat.habitat_id,
-            'name': habitat.habitat_name
-        }
-        for habitat in habitats
-    ])
-
-
-
-@app.route('/api/animals')
-@login_required
-def get_animals():
-    all_animals = db.session.execute(
-        select(Animal).order_by(Animal.animal_id)
-    ).scalars().all()
-
-    return jsonify([
-        {
-            'animal_id': animal.animal_id,
-            'name': animal.name,
-            'species': animal.species,
-            'habitat_id': animal.habitat_id,
-            'habitat': (
-                animal.habitat.habitat_name
-                if animal.habitat else None
-            ),
-            'image_filename': animal.image_filename,
-            'feeding_schedule_id': animal.feeding_schedule_id,
-            'feeding_schedule': (
-                animal.feeding_schedule.feeding_times
-                if animal.feeding_schedule else ''
-            ),
-        }
-        for animal in all_animals
-    ])
-
-
-@app.route('/api/feeding-schedules')
-@login_required
-def get_feeding_schedules():
-    schedules = db.session.execute(
-        select(FeedingSchedule)
-    ).scalars().all()
-
-    return jsonify([
-        {
-            'id': schedule.feeding_schedule_id,
-            'name': schedule.feeding_times
-        }
-        for schedule in schedules
-    ])
+    return render_template('animals.html')
 
 
 @app.route('/swaps')
@@ -489,7 +402,7 @@ def my_shifts():
 
 SWAP_PENDING = 'pending'
 SWAP_APPROVED = 'approved'
-SWAP_DECLINED = 'declined'
+SWAP_REJECTED = 'rejected'
 SWAP_CANCELLED = 'cancelled'
 
 
@@ -685,8 +598,8 @@ def decline_swap(swap_id):
     swap, error = _pending_swap_for(swap_id, 'recipient')
     if error:
         return error
-    swap.request_status = SWAP_DECLINED
-    return _commit_or_error('decline') or jsonify(status=SWAP_DECLINED)
+    swap.request_status = SWAP_REJECTED
+    return _commit_or_error('decline') or jsonify(status=SWAP_REJECTED)
 
 
 @app.route('/api/swaps/<int:swap_id>/accept', methods=['POST'])
@@ -727,6 +640,785 @@ def accept_swap(swap_id):
             other.request_status = SWAP_CANCELLED
 
     return _commit_or_error('accept') or jsonify(status=SWAP_APPROVED)
+
+
+# --------------------------------------------------------------------------
+# Routes: animals API
+# --------------------------------------------------------------------------
+
+MAX_TEXT = 100
+
+
+MAX_CARE_NOTES = 4000
+MAX_DESC = 2000
+DEFAULT_NEED_LABEL = 'Note'
+
+
+def _sorted_needs(animal):
+    """An animal's care needs in a stable order."""
+    return sorted(animal.animal_needs, key=lambda n: n.need_id)
+
+
+def _care_notes_text(animal):
+    """Care needs as editable text: one "Need: instructions" per line."""
+    lines = []
+    for need in _sorted_needs(animal):
+        desc = (need.need_desc or '').strip()
+        instructions = (need.care_instructions or '').strip()
+        if desc and instructions:
+            lines.append(f'{desc}: {instructions}')
+        elif desc or instructions:
+            lines.append(desc or instructions)
+    return '\n'.join(lines)
+
+
+def _parse_care_notes(text):
+    """Turn care-notes text into (need_desc, care_instructions) pairs.
+
+    Each non-empty line is one need. "Feeding: raw fish" becomes
+    ("Feeding", "raw fish"); a line without a colon becomes
+    ("Note", the line).
+    """
+    needs = []
+    for line in text.replace('\r\n', '\n').split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+        if ':' in line:
+            desc, instructions = (part.strip() for part in line.split(':', 1))
+            if desc and instructions:
+                needs.append((desc, instructions))
+                continue
+            line = line.strip(':').strip()
+            if not line:
+                continue
+        needs.append((DEFAULT_NEED_LABEL, line))
+    return needs
+
+
+def _apply_care_notes(animal, text):
+    """Make the animal's needs match the text, reusing existing rows.
+
+    Does nothing if the text is exactly what is already shown, so untouched
+    notes (including multi-line instructions) are never rewritten.
+    """
+    if text.replace('\r\n', '\n').strip() == _care_notes_text(animal):
+        return
+    wanted = _parse_care_notes(text)
+    existing = _sorted_needs(animal)
+    for index, (desc, instructions) in enumerate(wanted):
+        if index < len(existing):
+            existing[index].need_desc = desc
+            existing[index].care_instructions = instructions
+        else:
+            animal.animal_needs.append(AnimalNeed(
+                need_desc=desc, care_instructions=instructions))
+    for extra in existing[len(wanted):]:
+        db.session.delete(extra)
+
+
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+JPEG_MAGIC = b'\xff\xd8\xff'
+
+
+def _photo_filename(animal):
+    """The only filename this animal's photo may have: its name in lowercase
+    with spaces removed, plus ".jpg" (Mei Mei -> "meimei.jpg").
+
+    Returns None if the name has characters that are unsafe in a filename.
+    """
+    stem = ''.join((animal.name or '').lower().split())
+    if not stem or not all(ch.isalnum() or ch in '-_' for ch in stem):
+        return None
+    return f'{stem}.jpg'
+
+
+def _photo_url(filename):
+    """URL for a photo, with a version so a replaced photo is not cached."""
+    if not filename:
+        return None
+    version = {}
+    try:
+        path = os.path.join(app.static_folder, 'images', filename)
+        version['v'] = int(os.path.getmtime(path))
+    except OSError:
+        pass
+    return url_for('static', filename=f'images/{filename}', **version)
+
+
+def _diet_label(diet):
+    """Short text for a diet in a dropdown."""
+    group = (diet.diet_group or '').strip()
+    foods = (diet.food_items or '').strip()
+    if group and foods:
+        return f'{group}: {foods}'
+    return group or foods or f'Diet {diet.diet_id}'
+
+
+def _parse_dob(text):
+    """Parse a birth date written as YYYY-MM-DD or MM/DD/YYYY, else None."""
+    for fmt in ('%Y-%m-%d', '%m/%d/%Y'):
+        try:
+            return datetime.strptime(text.strip(), fmt).date()
+        except (ValueError, AttributeError):
+            continue
+    return None
+
+
+def _dob_iso(text):
+    """A stored birth date as YYYY-MM-DD for a date input ('' if unknown)."""
+    parsed = _parse_dob(text) if text else None
+    return parsed.isoformat() if parsed else ''
+
+
+def _animal_dict(animal):
+    """Serialize an animal for the animals page."""
+    needs = _care_notes_text(animal)
+    photo = _photo_url(animal.image_filename)
+    return {
+        'id': animal.animal_id,
+        'name': animal.name or '',
+        'species': animal.species or '',
+        'habitat_id': animal.habitat_id,
+        'habitat': animal.habitat.habitat_name if animal.habitat else '',
+        'feeding_schedule_id': animal.feeding_schedule_id,
+        'feeding_schedule': (
+            animal.feeding_schedule.feeding_times
+            if animal.feeding_schedule else ''),
+        'diet_id': animal.diet_id,
+        'diet': _diet_label(animal.diet) if animal.diet else '',
+        'animal_desc': animal.animal_desc or '',
+        'date_of_birth': animal.date_of_birth or '',
+        'date_of_birth_iso': _dob_iso(animal.date_of_birth),
+        'weight': (float(animal.weight) if animal.weight is not None
+                   else None),
+        'care_notes': needs,
+        'photo_url': photo,
+        'photo_filename': _photo_filename(animal),
+    }
+
+
+def _animal_payload(data):
+    """Validate an animal form. Returns (values, error_message)."""
+    name = str(data.get('name', '')).strip()
+    species = str(data.get('species', '')).strip()
+    schedule_id = data.get('feeding_schedule_id')
+    care_notes = data.get('care_notes')
+    habitat_id = data.get('habitat_id')
+
+    if not name or not species:
+        return None, 'Name and species are required.'
+    if len(name) > MAX_TEXT or len(species) > MAX_TEXT:
+        return None, f'Keep name and species under {MAX_TEXT} characters.'
+    if not isinstance(habitat_id, int) or db.session.get(
+            Habitat, habitat_id) is None:
+        return None, 'Choose a habitat.'
+    if care_notes is not None:
+        if not isinstance(care_notes, str):
+            return None, 'Care notes must be text.'
+        if len(care_notes) > MAX_CARE_NOTES:
+            return None, f'Keep care notes under {MAX_CARE_NOTES} characters.'
+    schedule, new_schedule = None, None
+    if isinstance(data.get('new_feeding_schedule'), dict):
+        times = str(data['new_feeding_schedule'].get(
+            'feeding_times', '')).strip()
+        if not times:
+            return None, 'Enter the feeding times for the new schedule.'
+        if len(times) > MAX_TEXT:
+            return None, f'Keep feeding times under {MAX_TEXT} characters.'
+        new_schedule = times
+    elif schedule_id is not None:
+        schedule = (db.session.get(FeedingSchedule, schedule_id)
+                    if isinstance(schedule_id, int) else None)
+        if schedule is None:
+            return None, 'Choose a feeding schedule from the list.'
+
+    diet, new_diet = None, None
+    diet_id = data.get('diet_id')
+    if isinstance(data.get('new_diet'), dict):
+        group = str(data['new_diet'].get('diet_group', '')).strip()
+        foods = str(data['new_diet'].get('food_items', '')).strip()
+        if not group or not foods:
+            return None, 'Enter a group and the food items for the new diet.'
+        if len(group) > MAX_TEXT or len(foods) > MAX_CARE_NOTES:
+            return None, 'The new diet is too long.'
+        new_diet = (group, foods)
+    elif diet_id is not None:
+        diet = (db.session.get(Diet, diet_id)
+                if isinstance(diet_id, int) else None)
+        if diet is None:
+            return None, 'Choose a diet from the list.'
+
+    desc = data.get('animal_desc')
+    if desc is not None and (not isinstance(desc, str)
+                             or len(desc) > MAX_DESC):
+        return None, f'Keep the description under {MAX_DESC} characters.'
+
+    dob = None
+    dob_text = str(data.get('date_of_birth') or '').strip()
+    if dob_text:
+        parsed = _parse_dob(dob_text)
+        if parsed is None:
+            return None, 'Enter the date of birth as a valid date.'
+        if parsed > date.today():
+            return None, 'The date of birth cannot be in the future.'
+        dob = parsed.strftime('%m/%d/%Y')
+
+    weight = None
+    raw_weight = data.get('weight')
+    if raw_weight not in (None, ''):
+        try:
+            weight = Decimal(str(raw_weight).strip())
+        except InvalidOperation:
+            return None, 'Weight must be a number.'
+        if not weight.is_finite() or weight < 0 or weight > 100000:
+            return None, 'Weight must be between 0 and 100000.'
+
+    return {'name': name, 'species': species, 'schedule': schedule,
+            'new_schedule': new_schedule, 'diet': diet, 'new_diet': new_diet,
+            'animal_desc': (desc or '').strip() or None,
+            'date_of_birth': dob, 'weight': weight,
+            'habitat_id': habitat_id, 'care_notes': care_notes}, None
+
+
+def _apply_animal_values(animal, values):
+    """Copy validated form values onto an animal (creating new rows)."""
+    animal.name = values['name']
+    animal.species = values['species']
+    animal.habitat_id = values['habitat_id']
+    animal.animal_desc = values['animal_desc']
+    animal.date_of_birth = values['date_of_birth']
+    animal.weight = values['weight']
+    if values['new_schedule']:
+        animal.feeding_schedule = FeedingSchedule(
+            feeding_times=values['new_schedule'])
+    else:
+        animal.feeding_schedule = values['schedule']
+    if values['new_diet']:
+        group, foods = values['new_diet']
+        animal.diet = Diet(diet_group=group, food_items=foods)
+    else:
+        animal.diet = values['diet']
+
+
+@app.route('/api/animals')
+@login_required
+def animals_overview():
+    """All animals plus the habitat list, for the Our Animals page."""
+    rows = db.session.execute(
+        select(Animal).order_by(Animal.name)).scalars().all()
+    habitats = db.session.execute(
+        select(Habitat).order_by(Habitat.habitat_name)).scalars().all()
+    schedules = db.session.execute(
+        select(FeedingSchedule).order_by(FeedingSchedule.feeding_schedule_id)
+    ).scalars().all()
+    diets = db.session.execute(
+        select(Diet).order_by(Diet.diet_id)).scalars().all()
+    return jsonify({
+        'diets': [{'id': d.diet_id, 'label': _diet_label(d)} for d in diets],
+        'can_edit': current_user.can_edit_animals,
+        'can_delete': current_user.is_manager,
+        'feeding_schedules': [
+            {'id': f.feeding_schedule_id,
+             'label': f.feeding_times or f'Schedule {f.feeding_schedule_id}'}
+            for f in schedules],
+        'habitats': [{'id': h.habitat_id, 'name': h.habitat_name}
+                     for h in habitats],
+        'animals': [_animal_dict(a) for a in rows],
+    })
+
+
+@app.route('/api/animals', methods=['POST'])
+@login_required
+def create_animal():
+    """Add an animal."""
+    if not current_user.can_edit_animals:
+        return _json_error('You do not have permission to add animals.', 403)
+    values, problem = _animal_payload(request.get_json(silent=True) or {})
+    if problem:
+        return _json_error(problem, 400)
+
+    animal = Animal()
+    _apply_animal_values(animal, values)
+    if values['care_notes']:
+        _apply_care_notes(animal, values['care_notes'])
+    db.session.add(animal)
+    error = _commit_or_error('add animal')
+    if error:
+        return error
+    return jsonify(_animal_dict(animal)), 201
+
+
+@app.route('/api/animals/<int:animal_id>', methods=['PUT'])
+@login_required
+def update_animal(animal_id):
+    """Update an animal's details, feeding schedule, and care notes."""
+    if not current_user.can_edit_animals:
+        return _json_error('You do not have permission to edit animals.', 403)
+    animal = db.session.get(Animal, animal_id)
+    if animal is None:
+        return _json_error('Animal not found.', 404)
+    values, problem = _animal_payload(request.get_json(silent=True) or {})
+    if problem:
+        return _json_error(problem, 400)
+
+    _apply_animal_values(animal, values)
+    if values['care_notes'] is not None:
+        _apply_care_notes(animal, values['care_notes'])
+
+    error = _commit_or_error('save animal')
+    if error:
+        return error
+    return jsonify(_animal_dict(animal))
+
+
+@app.route('/api/animals/<int:animal_id>/photo', methods=['POST'])
+@login_required
+def upload_animal_photo(animal_id):
+    """Save an animal's photo.
+
+    The upload must be named exactly like _photo_filename() (lowercase name
+    plus .jpg) and must really be a JPEG. Anything else is rejected.
+    """
+    if not current_user.can_edit_animals:
+        return _json_error('You do not have permission to add photos.', 403)
+    animal = db.session.get(Animal, animal_id)
+    if animal is None:
+        return _json_error('Animal not found.', 404)
+
+    expected = _photo_filename(animal)
+    if expected is None:
+        return _json_error(
+            "This animal's name needs letters or numbers only (no "
+            'punctuation) before a photo can be added.', 400)
+
+    upload = request.files.get('photo')
+    if upload is None or not upload.filename:
+        return _json_error('Choose a photo file.', 400)
+    if upload.filename != expected:
+        return _json_error(
+            f'The file must be named "{expected}": the animal\'s name in '
+            'lowercase with no spaces, followed by .jpg.', 400)
+
+    data = upload.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        return _json_error('Photos must be under 5 MB.', 400)
+    if not data.startswith(JPEG_MAGIC):
+        return _json_error('That file is not a JPEG image.', 400)
+
+    folder = os.path.join(app.static_folder, 'images')
+    target = os.path.join(folder, expected)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(target + '.tmp', 'wb') as handle:
+            handle.write(data)
+        os.replace(target + '.tmp', target)
+    except OSError:
+        app.logger.exception('Could not save photo %s', expected)
+        return _json_error('Could not save the photo on the server.', 500)
+
+    animal.image_filename = expected
+    error = _commit_or_error('save photo')
+    if error:
+        return error
+    return jsonify(_animal_dict(animal))
+
+
+@app.route('/api/animals/<int:animal_id>', methods=['DELETE'])
+@login_required
+def delete_animal(animal_id):
+    """Delete an animal and its care needs (feeding schedules are kept).
+
+    Managers only, because this cannot be undone.
+    """
+    if not current_user.is_manager:
+        return _json_error('Only managers can delete animals.', 403)
+    animal = db.session.get(Animal, animal_id)
+    if animal is None:
+        return _json_error('Animal not found.', 404)
+
+    try:
+        for need in list(animal.animal_needs):
+            db.session.delete(need)
+        db.session.delete(animal)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception('Could not delete animal %s', animal_id)
+        return _json_error('Could not delete the animal.', 500)
+    return jsonify(deleted=animal_id)
+
+
+# --------------------------------------------------------------------------
+# Admin: employees and shifts (managers only)
+# --------------------------------------------------------------------------
+
+PHONE_PATTERN = r'^[0-9+()\-.\s]{7,20}$'
+EMAIL_PATTERN = r'^[^@\s]+@[^@\s]+\.[^@\s]+$'
+
+
+def manager_required(view):
+    """Allow only logged-in managers (see MANAGER_TYPES)."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return login_manager.unauthorized()
+        if not current_user.is_manager:
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def _strip(value):
+    """WTForms filter: trim whitespace from text input."""
+    return value.strip() if isinstance(value, str) else value
+
+
+def _hash_password(plain):
+    """Hash a password the same way the login check expects."""
+    return bcrypt.generate_password_hash(plain).decode('utf-8')
+
+
+def _try_commit(action):
+    """Commit; on failure roll back, flash an error, and return False."""
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception('Could not %s', action)
+        flash(f'Could not {action}. Check the server log for details.',
+              'error')
+        return False
+    return True
+
+
+class EmployeeForm(FlaskForm):
+    """Add or edit an employee. A blank password on edit keeps the old one."""
+
+    employee_name = StringField(
+        'Full name', filters=[_strip],
+        validators=[InputRequired(), Length(max=100)])
+    employee_type = StringField(
+        'Role', filters=[_strip],
+        validators=[InputRequired(), Length(max=60)])
+    login_username = StringField(
+        'Username', filters=[_strip],
+        validators=[InputRequired(), Length(min=4, max=20)])
+    password = PasswordField(
+        'Password', validators=[Optional(), Length(min=8, max=20)])
+    email = StringField(
+        'Email', filters=[_strip],
+        validators=[Optional(), Length(max=120),
+                    Regexp(EMAIL_PATTERN, message='Enter a valid email.')])
+    phone_number = StringField(
+        'Phone', filters=[_strip],
+        validators=[Optional(),
+                    Regexp(PHONE_PATTERN, message='Enter a valid phone number.')])
+    employee_availability = StringField(
+        'Availability', filters=[_strip],
+        validators=[Optional(), Length(max=100)])
+    submit = SubmitField('Save employee')
+
+    def __init__(self, *args, is_new=False, editing_id=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.is_new = is_new
+        self.editing_id = editing_id
+
+    def validate(self, extra_validators=None):
+        """Also require a password when creating an employee."""
+        valid = super().validate(extra_validators)
+        if self.is_new and not self.password.data:
+            self.password.errors = list(self.password.errors) + [
+                'Enter a password for the new employee.']
+            valid = False
+        return valid
+
+    def validate_login_username(self, field):
+        """Usernames must be unique (compared ignoring case)."""
+        query = select(Employee.employee_id).where(
+            func.lower(Employee.login_username) == field.data.lower())
+        if self.editing_id is not None:
+            query = query.where(Employee.employee_id != self.editing_id)
+        if db.session.execute(query).first():
+            raise ValidationError('That username is already taken.')
+
+
+class ShiftForm(FlaskForm):
+    """Add a shift for one employee in one habitat."""
+
+    employee_id = SelectField('Employee', coerce=int)
+    habitat_id = SelectField('Habitat', coerce=int)
+    date = DateField('Date', validators=[InputRequired()])
+    start_time = TimeField('Start time', validators=[InputRequired()])
+    duration = IntegerField(
+        'Hours', validators=[InputRequired(), NumberRange(min=1, max=16)])
+    submit = SubmitField('Add shift')
+
+    def __init__(self, *args, editing=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.editing = editing
+
+    def validate_date(self, field):
+        """New shifts must be today or later (old shifts stay editable)."""
+        if not self.editing and field.data < date.today():
+            raise ValidationError('Choose today or a future date.')
+
+
+def _find_conflict(employee_id, day, start, hours, ignore_id=None):
+    """Return an existing shift of this employee that overlaps, else None."""
+    new_start = datetime.combine(day, start)
+    new_end = new_start + timedelta(hours=hours)
+    existing = db.session.execute(
+        select(EmployeeShift).where(
+            EmployeeShift.employee_id == employee_id,
+            EmployeeShift.date == day.strftime('%m/%d/%Y'))
+    ).scalars().all()
+    for row in existing:
+        if ignore_id is not None and row.shift_id == ignore_id:
+            continue
+        try:
+            row_start = datetime.combine(
+                day, datetime.strptime(row.start_time, '%H:%M').time())
+        except (ValueError, TypeError):
+            continue
+        row_end = row_start + timedelta(hours=float(row.duration or 0))
+        if new_start < row_end and row_start < new_end:
+            return row
+    return None
+
+
+def _role_suggestions():
+    """Roles already in use, offered as suggestions on the employee form."""
+    rows = db.session.execute(
+        select(Employee.employee_type).distinct()
+        .order_by(Employee.employee_type)
+    ).scalars().all()
+    return [role for role in rows if role]
+
+
+def _employee_form_page(form, employee, is_new):
+    """Render the shared add/edit employee page."""
+    return render_template(
+        'employee_form.html', form=form, employee=employee,
+        is_new=is_new, roles=_role_suggestions(),
+        manager_roles=sorted(MANAGER_TYPES))
+
+
+@app.route('/employees')
+@manager_required
+def employee_list():
+    """All employees, with links to add or edit."""
+    rows = db.session.execute(
+        select(Employee).order_by(Employee.employee_name)
+    ).scalars().all()
+    return render_template('employees.html', employees=rows)
+
+
+@app.route('/employees/new', methods=['GET', 'POST'])
+@manager_required
+def employee_new():
+    """Add an employee."""
+    form = EmployeeForm(is_new=True)
+    if form.validate_on_submit():
+        db.session.add(Employee(
+            login_username=form.login_username.data,
+            login_password=_hash_password(form.password.data),
+            employee_name=form.employee_name.data,
+            phone_number=form.phone_number.data or None,
+            email=form.email.data or None,
+            employee_type=form.employee_type.data,
+            employee_availability=form.employee_availability.data or None,
+        ))
+        if _try_commit('add the employee'):
+            flash(f'Added {form.employee_name.data}.')
+            return redirect(url_for('employee_list'))
+    return _employee_form_page(form, None, True)
+
+
+@app.route('/employees/<int:employee_id>/edit', methods=['GET', 'POST'])
+@manager_required
+def employee_edit(employee_id):
+    """Edit an employee's details, role, or password."""
+    employee = db.session.get(Employee, employee_id)
+    if employee is None:
+        abort(404)
+
+    form = EmployeeForm(obj=employee, editing_id=employee_id)
+    if form.validate_on_submit():
+        dropping_own_role = (
+            employee_id == current_user.employee_id
+            and form.employee_type.data.lower() not in MANAGER_TYPES)
+        if dropping_own_role:
+            form.employee_type.errors.append(
+                'You cannot remove your own manager role.')
+        else:
+            employee.login_username = form.login_username.data
+            employee.employee_name = form.employee_name.data
+            employee.employee_type = form.employee_type.data
+            employee.phone_number = form.phone_number.data or None
+            employee.email = form.email.data or None
+            employee.employee_availability = (
+                form.employee_availability.data or None)
+            if form.password.data:
+                employee.login_password = _hash_password(form.password.data)
+            if _try_commit('update the employee'):
+                flash(f'Saved changes to {employee.employee_name}.')
+                return redirect(url_for('employee_list'))
+    return _employee_form_page(form, employee, False)
+
+
+RECENT_DAYS = 30
+
+
+def _shift_choices(form):
+    """Fill the employee and habitat dropdowns; return the name lookup."""
+    people = db.session.execute(
+        select(Employee).order_by(Employee.employee_name)
+    ).scalars().all()
+    habitats = db.session.execute(
+        select(Habitat).order_by(Habitat.habitat_name)
+    ).scalars().all()
+    form.employee_id.choices = [
+        (p.employee_id, _display_name(p)) for p in people]
+    form.habitat_id.choices = [
+        (hab.habitat_id, hab.habitat_name) for hab in habitats]
+    return {p.employee_id: _display_name(p) for p in people}
+
+
+def _shift_rows(names):
+    """(upcoming, recent) shift lists for the manager page."""
+    today = date.today()
+    oldest = today - timedelta(days=RECENT_DAYS)
+    upcoming, recent = [], []
+    for shift in db.session.execute(select(EmployeeShift)).scalars().all():
+        shift_day = parse_shift_date(shift.date)
+        if shift_day is None or shift_day < oldest:
+            continue
+        start, end = shift_times(shift)
+        item = {
+            'id': shift.shift_id,
+            'sort': (shift_day, shift.start_time or ''),
+            'day': shift_day.strftime('%a, %b %d'),
+            'time': f'{start} \u2013 {end}' if end else start,
+            'employee': names.get(shift.employee_id, 'Unassigned'),
+            'habitat': shift.habitat.habitat_name if shift.habitat else '\u2014',
+            'present': bool(shift.present),
+            'can_mark': shift_day <= today,
+        }
+        (recent if shift_day < today else upcoming).append(item)
+    upcoming.sort(key=lambda item: item['sort'])
+    recent.sort(key=lambda item: item['sort'], reverse=True)
+    return upcoming, recent
+
+
+def _shift_page(form, names, editing=None):
+    """Render the manager shifts page (add form, or edit form)."""
+    upcoming, recent = _shift_rows(names)
+    return render_template(
+        'shifts_manage.html', form=form, shifts=upcoming, recent=recent,
+        editing=editing, recent_days=RECENT_DAYS)
+
+
+@app.route('/shifts', methods=['GET', 'POST'])
+@manager_required
+def shift_manage():
+    """Add shifts, and see everyone's upcoming and recent shifts."""
+    form = ShiftForm()
+    names = _shift_choices(form)
+    if request.method == 'GET':
+        form.date.data = date.today()
+        form.start_time.data = time(7, 0)
+        form.duration.data = 8
+
+    if form.validate_on_submit():
+        conflict = _find_conflict(
+            form.employee_id.data, form.date.data,
+            form.start_time.data, form.duration.data)
+        if conflict:
+            flash('That employee already has an overlapping shift that day.',
+                  'error')
+        else:
+            db.session.add(EmployeeShift(
+                employee_id=form.employee_id.data,
+                habitat_id=form.habitat_id.data,
+                date=form.date.data.strftime('%m/%d/%Y'),
+                start_time=form.start_time.data.strftime('%H:%M'),
+                duration=form.duration.data,
+                present=False,
+            ))
+            if _try_commit('add the shift'):
+                flash('Added the shift.')
+                return redirect(url_for('shift_manage'))
+    return _shift_page(form, names)
+
+
+@app.route('/shifts/<int:shift_id>/edit', methods=['GET', 'POST'])
+@manager_required
+def shift_edit(shift_id):
+    """Change a shift's employee, habitat, date, time, or length."""
+    shift = db.session.get(EmployeeShift, shift_id)
+    if shift is None:
+        abort(404)
+    form = ShiftForm(editing=True)
+    names = _shift_choices(form)
+    if request.method == 'GET':
+        form.employee_id.data = shift.employee_id
+        form.habitat_id.data = shift.habitat_id
+        form.date.data = parse_shift_date(shift.date)
+        try:
+            form.start_time.data = datetime.strptime(
+                shift.start_time, '%H:%M').time()
+        except (ValueError, TypeError):
+            form.start_time.data = time(7, 0)
+        form.duration.data = shift.duration
+
+    if form.validate_on_submit():
+        conflict = _find_conflict(
+            form.employee_id.data, form.date.data, form.start_time.data,
+            form.duration.data, ignore_id=shift_id)
+        if conflict:
+            flash('That employee already has an overlapping shift that day.',
+                  'error')
+        else:
+            shift.employee_id = form.employee_id.data
+            shift.habitat_id = form.habitat_id.data
+            shift.date = form.date.data.strftime('%m/%d/%Y')
+            shift.start_time = form.start_time.data.strftime('%H:%M')
+            shift.duration = form.duration.data
+            if _try_commit('update the shift'):
+                flash('Saved the shift.')
+                return redirect(url_for('shift_manage'))
+    return _shift_page(form, names, editing=shift)
+
+
+@app.route('/shifts/<int:shift_id>/delete', methods=['POST'])
+@manager_required
+def shift_delete(shift_id):
+    """Remove a shift, along with any swap requests that mention it."""
+    shift = db.session.get(EmployeeShift, shift_id)
+    if shift is None:
+        abort(404)
+    for swap in db.session.execute(select(ShiftSwap).where(or_(
+            ShiftSwap.offered_shift_id == shift_id,
+            ShiftSwap.requested_shift_id == shift_id))).scalars().all():
+        db.session.delete(swap)
+    db.session.delete(shift)
+    if _try_commit('delete the shift'):
+        flash('Deleted the shift.')
+    return redirect(url_for('shift_manage'))
+
+
+@app.route('/shifts/<int:shift_id>/present', methods=['POST'])
+@manager_required
+def shift_present(shift_id):
+    """Record whether the employee attended a shift."""
+    shift = db.session.get(EmployeeShift, shift_id)
+    if shift is None:
+        abort(404)
+    shift.present = request.form.get('present') == '1'
+    if _try_commit('record attendance'):
+        flash('Marked present.' if shift.present else 'Marked absent.')
+    return redirect(url_for('shift_manage'))
 
 
 # --------------------------------------------------------------------------
