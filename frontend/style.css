@@ -1,3 +1,18 @@
+/*
+ * Zoo Day stylesheet.
+ *
+ * Sections, in order:
+ *   1. Base styles and the navigation bar
+ *   2. Home page
+ *   3. My Schedule page and the calendar
+ *   4. Shift swaps page
+ *   5. Animals, employees and shifts pages (the "zd-" classes)
+ *   6. Login page
+ *   7. Flask additions: swaps, admin pages, buttons and form extras
+ *
+ * Colours: brand green #065F46 (hover #047857), red #b91c1c for destructive actions,
+ * grey #6b7280 for secondary text and #e5e7eb for borders.
+ */
 /* Global Reset & Base Styles */
 * {
   box-sizing: border-box;
@@ -13,6 +28,7 @@ body {
   margin: 0 auto;
 }
 
+/* Navigation links share one rule so none of them is underlined. */
 .site-name,
 .btn-schedule,
 .btn-login,
@@ -43,6 +59,7 @@ body {
   color: #000000;
 }
 
+/* Log in button in the logged-out navbar. Same look as .btn-signout. */
 .btn-login {
   display: flex;
   justify-content: center;
@@ -61,6 +78,10 @@ body {
   transition: background-color 0.2s ease;
 }
 
+/*
+ * Login pop-up styles from the static prototype (see login.js). The Flask app uses the
+ * dedicated login page further down instead.
+ */
 /* Pop-up box styling */
 .modal {
     border: none;
@@ -110,6 +131,7 @@ body {
     font-size: 14px;
 }
 
+/* Submit button for the pop-up form. */
 .btn-submit {
     margin-top: 8px;
     padding: 10px;
@@ -140,6 +162,7 @@ body {
   margin-bottom: 24px;
 }
 
+/* Home page: text on the left and the animal photo on the right. */
 .hero-layout {
     display: flex;
     flex-direction: row;
@@ -154,6 +177,7 @@ body {
     min-width: 0;
 }
 
+/* Animal photo on the home page: fixed size, cropped to fit, with a green border. */
 .animal-image {
     width: 350px;
     height: 300px;
@@ -276,6 +300,10 @@ letter-spacing: -0.02em;
 color: #000000;
 }
 
+/*
+ * NOTE: .shift is defined twice, here and above, with identical values. The later one wins,
+ * so this copy could be deleted.
+ */
 .shift {
 font-family: 'Inter', sans-serif;
 font-style: normal;
@@ -288,12 +316,13 @@ letter-spacing: -0.02em;
 
 color: #000000;
 }
+/* The "Your Animal" block: heading and name. */
 .animal-of-the-day {
   display: block; /* Shrinks the box width to match "Today's shift" */
   text-align: left;    /* Centers the time and location under the heading */
   margin-bottom: 20px;   /* Keeps spacing before Animal of the Day */
 }
-/* 7:00AM - 3:30PM */
+/* Animal name (the value under "Your Animal") */
 .animal-name {
 font-family: 'Inter', sans-serif;
 font-style: normal;
@@ -307,7 +336,7 @@ letter-spacing: -0.02em;
 
 color: #000000;
 }
-/* Polar Zone */
+/* "Your Animal" heading */
 .animal-title {
   font-family: 'Inter', sans-serif;
 font-style: normal;
@@ -370,6 +399,7 @@ color: #000000;
   margin-top: 0px;
 }
 
+/* Small square animal thumbnail. */
 .animal-thumbnail {
     width: 65px;
     height: 65px;
@@ -510,6 +540,7 @@ color: #000000;
 }
 
 /* Day Cells */
+/* Day cells and shift chips are created by calendar.js. */
 .day-cell { display: flex; flex-direction: column; gap: 4px; min-height: 84px; }
 .day-cell.has-shift { /* e.g. a subtle highlight */ background: #eaf5ec; }
 .shift-tag {
@@ -524,6 +555,7 @@ color: #000000;
   white-space: nowrap;
 }
 
+/* Clickable shift label inside a day cell. The colour comes from a .habitat-N class below. */
 .shift-chip {
   display: flex; gap: 4px; align-items: center;
   width: 100%; padding: 2px 6px; border: 0; border-radius: 4px;
@@ -550,6 +582,10 @@ a.btn-primary {
   text-decoration: none;
 }
 
+/*
+ * The shift details panel is styled twice (above and here). Both blocks apply, and where they
+ * set the same property this later one wins.
+ */
 .shift-detail {
   position: static;          /* make sure nothing positions it over the grid */
   clear: both;
@@ -567,6 +603,7 @@ a.btn-primary {
 .shift-detail ul { margin: 8px 0 14px 1.25rem; }
 
 
+/* Remove the outer borders on the last column and the last row of the calendar grid. */
 .day-cell:nth-child(7n) {
   border-right: none;
 }
@@ -759,6 +796,7 @@ a.btn-primary {
   color: #6b7280;
 }
 
+/* Two columns: the list on the left and the form on the right. Stacks below 900px wide. */
 .zd-split-layout {
   display: grid;
   grid-template-columns: 1.7fr 1fr;
@@ -1024,6 +1062,7 @@ a.btn-primary {
   margin-top: 1.25rem;
 }
 
+/* Form buttons: save (green), secondary (outlined) and a small size. */
 .zd-btn-save {
   background-color: #065F46;
   color: #ffffff;
@@ -1061,6 +1100,7 @@ a.btn-primary {
   margin-top: 0.25rem;
 }
 
+/* Text-style action link used in table rows. */
 .action-btn,
 .zd-action-btn {
   background-color: transparent;
@@ -1117,10 +1157,15 @@ a.btn-primary {
   line-height: 1.5;
 }
 
+/* The sign-out form sits inline in the navbar. */
 .nav-form { margin: 0; }
 .navbar .nav-buttons { gap: 16px; }
 
 
+/*
+ * NOTE: this section repeats the first login rules above (.login-page-wrapper, .login-card and
+ * .login-card-header), then adds the form and field rules. The duplicates are harmless but could be merged.
+ */
 /* =========================================
    DEDICATED LOGIN PAGE (from the static site)
    ========================================= */
@@ -1245,12 +1290,14 @@ a.btn-primary {
 
 /* ===== Swaps page additions: append to the end of style.css ===== */
 
+/* Make the hidden attribute win over display rules on these elements. */
 section[hidden],
 .swap-message[hidden],
 .shift-picker[hidden] {
   display: none;
 }
 
+/* Count bubbles inside the tab labels. .count-alert highlights waiting incoming requests. */
 .tabs-bar .tab-btn span {
   display: inline-block;
   min-width: 1.25rem;
@@ -1309,6 +1356,7 @@ section[hidden],
   cursor: not-allowed;
 }
 
+/* Status pills. The class names match the status values from the API; "declined" is kept for older rows. */
 .status-badge {
   display: inline-block;
   padding: 0.2rem 0.6rem;
@@ -1322,6 +1370,7 @@ section[hidden],
 .status-declined,
 .status-cancelled { background-color: #f3f4f6; color: #6b7280; }
 
+/* Narrow screens: stack each swap card and let the tabs scroll sideways. */
 @media (max-width: 800px) {
   .swap-card { grid-template-columns: 1fr; }
   .swap-actions { justify-content: flex-start; }
@@ -1362,6 +1411,7 @@ section[hidden],
   height: 0.75rem;
 }
 
+/* Dropdown styling for the admin forms (also set earlier under "Edit Animal Dropdowns"). */
 .zd-form-group select {
   width: 100%;
   padding: 0.6rem 0.8rem;
@@ -1403,6 +1453,7 @@ section[hidden],
   color: #991b1b;
 }
 
+/* Links styled like the text action buttons. */
 a.zd-action-btn {
   display: inline;
   text-decoration: none;
@@ -1432,6 +1483,7 @@ a.zd-action-btn {
   background-color: #eef7f3;
 }
 
+/* Make the hidden attribute always win, even over display rules elsewhere in this file. */
 [hidden] {
   display: none !important;
 }

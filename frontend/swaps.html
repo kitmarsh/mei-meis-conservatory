@@ -1,20 +1,30 @@
+{#
+  Shift swaps page.
+  The server renders the shell; swaps.js loads the data from the swaps API and fills the three tabs.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {# CSRF token that swaps.js sends as the X-CSRFToken header. #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Shift swaps — Zoo Day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# defer: swaps.js runs after the page is parsed. #}
   <script src="{{ url_for('static', filename='swaps.js') }}" defer></script>
 </head>
 <body>
 
   {% include '_navbar.html' %}
 
+  {#
+    data-* attributes give swaps.js the API URL, the login URL, and an optional preselected shift
+    (?shift=ID, set by the calendar's "Swap this shift" link).
+  #}
   <main id="swaps-main" class="schedule-container"
         data-api-url="{{ url_for('swaps_overview') }}"
         data-login-url="{{ url_for('login') }}"
@@ -28,8 +38,10 @@
       <a href="{{ url_for('schedule') }}" class="btn-outline">Back to calendar</a>
     </div>
 
+    {# Live region for success and error messages. #}
     <div id="swap-message" class="swap-message" role="status" aria-live="polite" hidden></div>
 
+    {# Tabs: Browse, My requests, Incoming requests. The counts are updated by swaps.js. #}
     <div class="tabs-bar" role="tablist">
       <button type="button" class="tab-btn active" data-tab="browse" role="tab" aria-selected="true">
         Browse available swaps · <span id="available-count">0</span>
@@ -49,6 +61,7 @@
           <span class="eyebrow">YOUR SHIFT TO SWAP</span>
           <div id="user-shift-datetime" class="shift-primary-text">Loading…</div>
           <div id="user-shift-meta" class="shift-secondary-text"></div>
+          {# Hidden until the employee clicks "Change shift"; lists all of their upcoming shifts. #}
           <select id="shift-picker" class="filter-select shift-picker" aria-label="Choose which of your shifts to swap" hidden></select>
         </div>
         <button type="button" id="change-shift-btn" class="btn-outline">Change shift</button>
@@ -69,6 +82,7 @@
         </div>
       </div>
 
+      {# Cards are built by swaps.js. #}
       <div id="swaps-list" class="swaps-list"></div>
     </section>
 

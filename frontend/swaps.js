@@ -1,6 +1,14 @@
+/**
+ * @fileoverview Behaviour for the shift swaps page (swaps.html).
+ *
+ * Tabs: Browse available swaps, My requests (sent by me) and Incoming requests (sent to me).
+ * All data comes from the swaps API. Text is inserted with textContent, never innerHTML.
+ */
 'use strict';
 
+// Tab names. Each matches a data-tab attribute on a button and a section id such as "browse-section".
 const TABS = ['browse', 'requests', 'incoming'];
+// Text for each swap status pill. "declined" is kept so older rows still display.
 const STATUS_LABELS = {
   pending: 'Pending',
   approved: 'Approved',
@@ -8,8 +16,10 @@ const STATUS_LABELS = {
   declined: 'Rejected',
   cancelled: 'Cancelled',
 };
+// Seconds before a status message hides itself.
 const MESSAGE_SECONDS = 6;
 
+// Everything the page shows (as returned by the API), plus the active tab, selected shift and filters.
 const state = {
   data: {my_shifts: [], available: [], outgoing: [], incoming: []},
   tab: 'browse',
@@ -106,6 +116,7 @@ function showMessage(text, isError = false) {
 async function api(path, options = {}) {
   const token = document.querySelector('meta[name="csrf-token"]').content;
   const headers = {'Accept': 'application/json', 'X-CSRFToken': token};
+  // Add the JSON content type only when there is a body to send.
   if (options.body) {
     headers['Content-Type'] = 'application/json';
   }
@@ -171,6 +182,9 @@ function countPending(swaps) {
 
 /* ------------------------------ rendering ---------------------------- */
 
+/**
+ * Shows the shift being offered and fills the picker for choosing a different one.
+ */
 function renderBanner() {
   const shift = selectedShift();
   const mine = state.data.my_shifts;
@@ -185,6 +199,7 @@ function renderBanner() {
         'You need an upcoming shift before you can request a swap.';
   }
 
+  // The picker lists all of the employee's upcoming shifts.
   el.picker.replaceChildren(...mine.map(
       (s) => h('option', {value: s.id}, describeShift(s))));
   if (shift) {
@@ -214,6 +229,9 @@ function fillSelect(select, allLabel, entries, current) {
   return select.value;
 }
 
+/**
+ * Rebuilds the month and role filters from the shifts currently available.
+ */
 function renderFilters() {
   const months = new Map();
   const roles = new Set();
@@ -242,6 +260,7 @@ function renderFilters() {
  */
 function availableCard(shift) {
   const hasMine = state.selectedShiftId !== null;
+  // The button is disabled when there is no shift to offer or this one was already requested.
   const requested = hasMine && alreadyRequested(shift.id);
   const button = h(
       'button',
@@ -267,6 +286,9 @@ function availableCard(shift) {
       h('div', {class: 'swap-actions'}, button));
 }
 
+/**
+ * Draws the Browse tab: coworker shifts that pass the month and role filters.
+ */
 function renderAvailable() {
   const all = state.data.available;
   const shown = filteredAvailable();
@@ -315,6 +337,7 @@ function swapCard(swap, outgoing) {
   const actions = [h('span', {class: `status-badge status-${swap.status}`},
                      STATUS_LABELS[swap.status] || swap.status)];
 
+  // Only pending swaps can be acted on: the sender can cancel; the recipient can decline or accept.
   if (swap.status === 'pending') {
     if (outgoing) {
       actions.push(actionButton(
@@ -350,6 +373,9 @@ function pendingFirst(swaps) {
       (a, b) => (b.status === 'pending') - (a.status === 'pending'));
 }
 
+/**
+ * Draws the My requests tab (swaps I sent).
+ */
 function renderRequests() {
   const swaps = pendingFirst(state.data.outgoing);
   el.requestsList.replaceChildren(
@@ -360,6 +386,9 @@ function renderRequests() {
                   'available swaps" to ask a coworker.')]));
 }
 
+/**
+ * Draws the Incoming requests tab (swaps sent to me).
+ */
 function renderIncoming() {
   const swaps = pendingFirst(state.data.incoming);
   el.incomingList.replaceChildren(
@@ -368,6 +397,9 @@ function renderIncoming() {
               [emptyState('No one has asked to swap shifts with you.')]));
 }
 
+/**
+ * Updates the numbers on the tabs. Incoming gets an alert style when something is waiting.
+ */
 function renderCounts() {
   el.availableCount.textContent = state.data.available.length;
   el.requestsCount.textContent = countPending(state.data.outgoing);
@@ -376,6 +408,9 @@ function renderCounts() {
       'count-alert', countPending(state.data.incoming) > 0);
 }
 
+/**
+ * Marks the active tab button and shows only that tab's section.
+ */
 function renderTabs() {
   for (const button of el.tabButtons) {
     const active = button.dataset.tab === state.tab;
@@ -387,6 +422,9 @@ function renderTabs() {
   }
 }
 
+/**
+ * Redraws every part of the page from the current state.
+ */
 function renderAll() {
   renderBanner();
   renderFilters();
@@ -465,6 +503,10 @@ async function runSwapAction(button, swap, verb, doneText) {
 
 /* -------------------------------- init ------------------------------- */
 
+/**
+ * Looks up the page elements, attaches the event listeners and loads the data.
+ * Does nothing on pages that do not contain #swaps-main.
+ */
 function init() {
   el.main = document.getElementById('swaps-main');
   if (!el.main) {
@@ -486,12 +528,14 @@ function init() {
   el.requestsList = document.getElementById('requests-list');
   el.incomingList = document.getElementById('incoming-list');
 
+  // A ?shift=ID in the page URL (from the calendar) preselects the shift to offer.
   const preselected = parseInt(el.main.dataset.selectedShift, 10);
   state.selectedShiftId = Number.isNaN(preselected) ? null : preselected;
 
   for (const button of el.tabButtons) {
     button.addEventListener('click', () => setTab(button.dataset.tab));
   }
+  // Keep the tab in step with the URL hash, so the back button and shared links work.
   window.addEventListener('hashchange', () => {
     state.tab = location.hash.slice(1);
     setTab(state.tab);
@@ -515,6 +559,7 @@ function init() {
     renderAvailable();
   });
 
+  // Open the tab named in the URL hash, defaulting to Browse.
   state.tab = TABS.includes(location.hash.slice(1)) ?
       location.hash.slice(1) :
       'browse';

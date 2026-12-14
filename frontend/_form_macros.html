@@ -1,9 +1,12 @@
 {# Renders one WTForms field: label, input, optional hint, and error messages. #}
+{# Usage: import render_field from this file, then call render_field(form.some_field, hint="Optional help text"). #}
 {% macro render_field(field, hint=None) %}
   <div class="zd-form-group">
     {{ field.label }}
+    {# Extra keyword arguments (autofocus, autocomplete, type, list) become HTML attributes on the input. #}
     {{ field(**kwargs) }}
     {% if hint %}<p class="zd-helper-text">{{ hint }}</p>{% endif %}
+    {# One paragraph per validation message from WTForms. #}
     {% for error in field.errors %}
       <p class="zd-field-error">{{ error }}</p>
     {% endfor %}

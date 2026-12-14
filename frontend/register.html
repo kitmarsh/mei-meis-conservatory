@@ -1,3 +1,7 @@
+{#
+  Placeholder registration page.
+  app.py currently has no /register route; managers add employees at /employees/new.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -15,6 +19,7 @@
 <body>
     <h1>Register Page</h1>
 
+    {# hidden_tag() adds the CSRF token; the fields come from a WTForms form class. #}
     <form method="POST" action="">
         {{ form.hidden_tag() }}
         {{ form.username }}
@@ -22,6 +27,7 @@
         {{ form.submit }}
     </form>
 
+    {# Link back to the login page. #}
     <a href="{{ url_for('login') }}">Already have an account? Log In</a>
 </body>
 

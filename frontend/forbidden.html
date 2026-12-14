@@ -1,3 +1,6 @@
+{#
+  Page shown (with status 403) when someone without a manager role opens a manager-only page.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,6 +20,10 @@
     <div class="zd-page-header">
       <div>
         <h1>This page is for managers</h1>
+        {#
+          Explains which role the person has and which roles are allowed.
+          manager_roles is passed in by the 403 error handler in app.py.
+        #}
         <p>
           {% if current_user.is_authenticated %}
             You're signed in as {{ current_user.employee_name or current_user.login_username }}
@@ -28,6 +35,7 @@
         </p>
       </div>
     </div>
+    {# A way out, so the person is not left on a dead end. #}
     <a href="{{ url_for('home') }}" class="zd-btn-secondary admin-link-btn">Back to home</a>
   </main>
 
