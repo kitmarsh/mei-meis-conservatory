@@ -1,0 +1,11 @@
+{# Renders one WTForms field: label, input, optional hint, and error messages. #}
+{% macro render_field(field, hint=None) %}
+  <div class="zd-form-group">
+    {{ field.label }}
+    {{ field(**kwargs) }}
+    {% if hint %}<p class="zd-helper-text">{{ hint }}</p>{% endif %}
+    {% for error in field.errors %}
+      <p class="zd-field-error">{{ error }}</p>
+    {% endfor %}
+  </div>
+{% endmacro %}

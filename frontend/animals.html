@@ -3,34 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zoo Day</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Our animals — Zoo Day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
-   <!-- Top Navigation -->
+
   {% include '_navbar.html' %}
 
-  <!-- Main Workspace -->
-  <main class="zd-container">
+  <main class="zd-container" id="animals-main"
+        data-api-url="{{ url_for('animals_overview') }}"
+        data-login-url="{{ url_for('login') }}">
     <div class="zd-page-header">
-      <h1>Animals</h1>
-      <p>Find zoo animals and update their records and care information.</p>
+      <div>
+        <h1>Animals</h1>
+        <p>Find zoo animals and update their records and care information.</p>
+      </div>
+      <button type="button" id="addAnimalBtn" class="zd-btn-primary" hidden>+ Add animal</button>
     </div>
 
+    <div id="page-message" class="admin-message" role="status" aria-live="polite" hidden></div>
+
     <div class="zd-split-layout">
-      <!-- LEFT COLUMN: Search + Directory Table -->
+      <!-- LEFT: search + directory -->
       <section class="zd-left-panel">
         <div class="zd-filter-bar">
-          <input
-            type="text"
-            id="searchInput"
-            placeholder="Search by animal name or species"
-            aria-label="Search by animal name or species"
-          />
+          <input type="text" id="searchInput" placeholder="Search by animal name or species"
+                 aria-label="Search by animal name or species">
           <select id="habitatFilter" aria-label="Filter by habitat">
             <option value="ALL">All habitats</option>
           </select>
@@ -42,7 +45,7 @@
             <span class="zd-badge" id="totalBadge">0 records</span>
           </div>
 
-          <div class="zd-table-wrapper">
+          <div class="zd-table-wrapper admin-table-scroll">
             <table class="zd-table">
               <thead>
                 <tr>
@@ -53,83 +56,100 @@
                   <th class="zd-text-right">Action</th>
                 </tr>
               </thead>
-              <tbody id="animalsTableBody">
-              </tbody>
+              <tbody id="animalsTableBody"></tbody>
             </table>
           </div>
 
-          <div class="zd-card-footer" id="showingCount">
-            Showing 0 records
-          </div>
+          <div class="zd-card-footer" id="showingCount">Loading animals…</div>
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: Edit Animal Form -->
+      <!-- RIGHT: edit form -->
       <aside class="zd-right-panel">
-        <form id="editForm" class="zd-card zd-edit-card">
+        <form id="editForm" class="zd-card zd-edit-card" novalidate>
           <div class="zd-edit-header">
-            <h2>Edit animal</h2>
-            <p id="editSubtitle" class="zd-edit-subtitle">Select an animal to edit</p>
+            <h2 id="editTitle">Animal details</h2>
+            <p id="editSubtitle" class="zd-edit-subtitle">Select an animal to see its record</p>
           </div>
 
-          <!-- Photo Upload -->
           <div class="zd-photo-section">
-            <div class="zd-photo-preview zd-large" id="formPhotoPreview">
-              <span>🖼️</span>
-            </div>
+            <div class="zd-photo-preview zd-large" id="formPhotoPreview"><span>🖼️</span></div>
             <div class="zd-photo-controls">
               <div class="zd-label-bold">Animal photo</div>
               <div class="zd-helper-text" id="photoStatusText">No photo added</div>
-              <label class="zd-btn-secondary zd-btn-sm">
-                Add photo
-                <input type="file" id="photoInput" accept="image/*" hidden />
-              </label>
+              <button type="button" id="photoBtn" class="zd-btn-secondary zd-btn-sm" hidden>Add photo</button>
+              <input type="file" id="photoInput" accept="image/jpeg,.jpg" hidden>
+              <div class="zd-helper-text" id="photoHelp"></div>
             </div>
           </div>
 
-          <!-- Form Fields -->
           <div class="zd-form-group">
             <label for="animalName">Animal name</label>
-            <input type="text" id="animalName" required />
+            <input type="text" id="animalName" maxlength="100" required>
           </div>
 
           <div class="zd-form-group">
             <label for="animalSpecies">Species</label>
-            <input type="text" id="animalSpecies" required />
+            <input type="text" id="animalSpecies" maxlength="100" required>
           </div>
 
           <div class="zd-form-group">
             <label for="animalHabitat">Habitat</label>
-            <select id="animalHabitat" required>
-              <option value="">Select a habitat</option>
-            </select>
+            <select id="animalHabitat" required></select>
+          </div>
+
+          <div class="zd-form-group">
+            <label for="animalDesc">Description</label>
+            <textarea id="animalDesc" rows="3" maxlength="2000"></textarea>
+          </div>
+
+          <div class="zd-form-row">
+            <div class="zd-form-group">
+              <label for="animalDob">Date of birth</label>
+              <input type="date" id="animalDob">
+            </div>
+            <div class="zd-form-group">
+              <label for="animalWeight">Weight</label>
+              <input type="number" id="animalWeight" min="0" max="100000" step="any">
+            </div>
+          </div>
+
+          <div class="zd-form-group">
+            <label for="animalDiet">Diet</label>
+            <select id="animalDiet"></select>
+            <div class="zd-inline-new" id="newDietBox" hidden>
+              <input type="text" id="newDietGroup" maxlength="100" placeholder="Diet group, e.g. Carnivore">
+              <input type="text" id="newDietFoods" maxlength="500" placeholder="Food items, e.g. Fish, squid">
+            </div>
           </div>
 
           <div class="zd-form-group">
             <label for="feedingSchedule">Feeding schedule</label>
-            <select id="feedingSchedule" required>
-              <option value="">Select a feeding schedule</option>
-              <option value="Once daily">Once daily</option>
-              <option value="Twice daily">Twice daily</option>
-              <option value="Three times daily">Three times daily</option>
-              <option value="Every other day">Every other day</option>
-              <option value="Weekly">Weekly</option>
-              <option value="As needed">As needed</option>
-            </select>
+            <select id="feedingSchedule"></select>
+            <div class="zd-inline-new" id="newFeedingBox" hidden>
+              <input type="text" id="newFeedingTimes" maxlength="100" placeholder="Feeding times, e.g. 8:00 AM, 4:00 PM">
+            </div>
           </div>
 
           <div class="zd-form-group">
             <label for="careNotes">Care notes</label>
-            <textarea id="careNotes" rows="3"></textarea>
+            <textarea id="careNotes" rows="5" maxlength="4000"></textarea>
+            <p class="zd-helper-text">One need per line, written as "Need: instructions".</p>
           </div>
 
-          <!-- Form Actions -->
+          <p id="formError" class="zd-field-error" role="alert" hidden></p>
+
           <div class="zd-form-actions">
-            <button type="button" id="cancelBtn" class="zd-btn-secondary">Cancel</button>
-            <button type="submit" class="zd-btn-save">Save changes</button>
+            <button type="button" id="deleteBtn" class="zd-btn-danger" hidden>Delete animal</button>
+            <div class="zd-form-actions-right">
+              <button type="button" id="cancelBtn" class="zd-btn-secondary">Cancel</button>
+              <button type="submit" id="saveBtn" class="zd-btn-save">Save changes</button>
+            </div>
           </div>
         </form>
       </aside>
     </div>
   </main>
+
 </body>
+</html>

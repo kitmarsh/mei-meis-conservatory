@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ 'Add employee' if is_new else 'Edit employee' }} — Zoo Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% from '_form_macros.html' import render_field %}
+
+  {% include '_navbar.html' %}
+
+  <main class="zd-container">
+    <div class="zd-page-header">
+      <div>
+        <h1>{{ 'Add employee' if is_new else 'Edit employee' }}</h1>
+        <p>
+          {% if is_new %}
+            Create a login for a new employee.
+          {% else %}
+            Updating {{ employee.employee_name or employee.login_username }}.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    {% include '_flashes.html' %}
+
+    <form method="POST" class="zd-card zd-edit-card admin-form" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="admin-form-grid">
+        {{ render_field(form.employee_name, autofocus=true, autocomplete='name') }}
+        {{ render_field(form.employee_type, list='role-options', hint='Roles that can manage staff and shifts: ' ~ manager_roles|join(', ') ~ '.') }}
+        <datalist id="role-options">
+          {% for role in roles %}<option value="{{ role }}">{% endfor %}
+        </datalist>
+
+        {{ render_field(form.login_username, autocomplete='off', hint='4–20 characters.') }}
+        {{ render_field(form.password, autocomplete='new-password',
+                        hint=('8–20 characters.' if is_new else 'Leave blank to keep the current password.')) }}
+
+        {{ render_field(form.email, type='email', autocomplete='off') }}
+        {{ render_field(form.phone_number, type='tel', autocomplete='off') }}
+      </div>
+
+      {{ render_field(form.employee_availability, hint='For example: Monday-Friday.') }}
+
+      <div class="zd-form-actions zd-end">
+        <a href="{{ url_for('employee_list') }}" class="zd-btn-secondary admin-link-btn">Cancel</a>
+        <button type="submit" class="zd-btn-save">Save employee</button>
+      </div>
+    </form>
+  </main>
+
+</body>
+</html>

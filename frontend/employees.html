@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employees — Zoo Day</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  {% include '_navbar.html' %}
+
+  <main class="zd-container">
+    <div class="zd-page-header">
+      <div>
+        <h1>Employees</h1>
+        <p>Add people, update their details, and reset passwords.</p>
+      </div>
+      <a href="{{ url_for('employee_new') }}" class="zd-btn-primary admin-link-btn">+ Add employee</a>
+    </div>
+
+    {% include '_flashes.html' %}
+
+    <div class="zd-card zd-table-card">
+      <div class="zd-card-header">
+        <h2>All employees</h2>
+        <span class="zd-badge">{{ employees|length }} records</span>
+      </div>
+
+      <div class="admin-table-scroll">
+        <table class="zd-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Availability</th>
+              <th class="zd-text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for person in employees %}
+              <tr>
+                <td class="zd-row-name">{{ person.employee_name or '—' }}</td>
+                <td>{{ person.login_username }}</td>
+                <td>{{ person.employee_type or '—' }}</td>
+                <td>{{ person.email or '—' }}</td>
+                <td>{{ person.phone_number or '—' }}</td>
+                <td>{{ person.employee_availability or '—' }}</td>
+                <td class="zd-text-right">
+                  <a class="zd-action-btn" href="{{ url_for('employee_edit', employee_id=person.employee_id) }}">Edit</a>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7">No employees yet. Use "Add employee" to create the first one.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>
