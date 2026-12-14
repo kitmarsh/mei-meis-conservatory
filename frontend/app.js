@@ -1,16 +1,28 @@
+/**
+ * @fileoverview Behaviour for the Our Animals page (animals.html).
+ *
+ * Loads animals and lookup lists from the JSON API, draws the table and the edit form,
+ * and sends adds, edits, deletes and photo uploads back to the server. All text is
+ * inserted with textContent, never innerHTML, so nothing from the database is parsed as HTML.
+ */
 'use strict';
 
+// Seconds a status message stays visible, and seconds the "click again to delete" prompt stays armed.
 const MESSAGE_SECONDS = 6;
 const CONFIRM_SECONDS = 5;
+// Value of the "+ Add a new ..." option in the diet and feeding schedule dropdowns.
 const NEW_OPTION = 'new';
 
+// Everything the page knows: data from the API, what the signed-in employee may do, and what they are doing.
 const state = {
   animals: [],
   habitats: [],
   feedingSchedules: [],
   diets: [],
+  // Permissions reported by the server for the signed-in employee.
   canEdit: false,
   canDelete: false,
+  // UI state: adding a new animal, delete waiting for a second click, the selected row, and the filters.
   isNew: false,
   deleteArmed: false,
   selectedId: null,
@@ -41,7 +53,11 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
-/** @param {string} text @param {boolean=} isError */
+/**
+ * Shows a temporary status message above the animals list.
+ * @param {string} text The message.
+ * @param {boolean=} isError True to style it as an error.
+ */
 function showMessage(text, isError = false) {
   clearTimeout(messageTimer);
   el.message.textContent = text;
@@ -59,17 +75,21 @@ function showMessage(text, isError = false) {
  * @return {!Promise<*>}
  */
 async function api(path, options = {}) {
+  // The CSRF token comes from the <meta> tag rendered by animals.html.
   const token = document.querySelector('meta[name="csrf-token"]').content;
   const headers = {'Accept': 'application/json', 'X-CSRFToken': token};
+  // Skip the JSON header for file uploads so the browser sets the multipart type and boundary itself.
   if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
   const res = await fetch(
       path, {...options, headers, credentials: 'same-origin'});
+  // A 401 means the session expired, so send the person back to the login page.
   if (res.status === 401) {
     window.location.href = el.main.dataset.loginUrl;
     throw new Error('Please log in again.');
   }
+  // Not every response has a JSON body, so a parsing failure is tolerated.
   let payload = null;
   try {
     payload = await res.json();
@@ -116,6 +136,9 @@ function photoNode(url, alt) {
   return img;
 }
 
+/**
+ * Fills the habitat filter and the habitat, feeding schedule and diet dropdowns from the state.
+ */
 function renderHabitatControls() {
   const filter = el.habitatFilter;
   filter.replaceChildren(
@@ -127,6 +150,7 @@ function renderHabitatControls() {
   el.habitat.replaceChildren(...state.habitats.map(
       (hab) => h('option', {value: String(hab.id)}, hab.name)));
 
+  // Feeding schedule and diet each start with a "none" choice and end with an "add new" choice.
   el.feeding.replaceChildren(
       h('option', {value: ''}, 'No schedule'),
       ...state.feedingSchedules.map(
@@ -146,9 +170,13 @@ function syncNewBoxes() {
       el.feeding.value !== NEW_OPTION || el.feeding.disabled;
 }
 
+/**
+ * Redraws the animals table for the current search text and habitat filter.
+ */
 function renderTable() {
   const rows = filteredAnimals();
   el.tableBody.replaceChildren(...rows.map((animal) => {
+    // The selected animal's row is highlighted, unless the form is in "add" mode.
     const selected = !state.isNew && animal.id === state.selectedId;
     const row = h(
         'tr', {class: selected ? 'zd-selected' : null},
@@ -160,10 +188,12 @@ function renderTable() {
         h('td', {class: 'zd-text-right'},
           h('button', {type: 'button', class: 'zd-action-btn'},
             selected ? 'Viewing' : (state.canEdit ? 'Edit' : 'View'))));
+    // Clicking anywhere on a row selects that animal.
     row.addEventListener('click', () => select(animal.id));
     return row;
   }));
 
+  // Placeholder row when nothing matches or there are no animals yet.
   if (!rows.length) {
     el.tableBody.append(h(
         'tr', {}, h('td', {colspan: '5'},
@@ -175,6 +205,9 @@ function renderTable() {
       `Showing ${rows.length} of ${state.animals.length} records`;
 }
 
+/**
+ * Cancels a pending delete: resets the button text and stops the confirmation timer.
+ */
 function disarmDelete() {
   clearTimeout(confirmTimer);
   state.deleteArmed = false;
@@ -217,11 +250,17 @@ function clearForm(onlyExtras = false) {
   el.newDietGroup.value = el.newDietFoods.value = el.newFeedingTimes.value = '';
 }
 
+/**
+ * Redraws the edit form and the photo controls for the current selection.
+ * People who may not edit see the same fields, but read-only.
+ */
 function renderForm() {
+  // "animal" is null when adding a new record or when nothing is selected.
   const animal = state.isNew ? null : selectedAnimal();
   const hasRecord = state.isNew || Boolean(animal);
   const editable = hasRecord && state.canEdit;
 
+  // Only people allowed to edit can type in the fields.
   [el.name, el.species, el.habitat, el.feeding, el.notes, el.desc, el.dob,
    el.weight, el.diet, el.newDietGroup, el.newDietFoods, el.newFeedingTimes,
   ].forEach((field) => {
@@ -236,6 +275,7 @@ function renderForm() {
   el.formError.hidden = true;
   disarmDelete();
 
+  // Add mode: show a blank form.
   if (state.isNew) {
     el.title.textContent = 'Add animal';
     el.subtitle.textContent = 'Fill in the details for the new animal';
@@ -251,6 +291,7 @@ function renderForm() {
   }
 
   el.title.textContent = state.canEdit ? 'Edit animal' : 'Animal details';
+  // Nothing selected yet: show an empty, disabled form.
   if (!animal) {
     el.subtitle.textContent = 'Select an animal to see its record';
     clearForm();
@@ -260,6 +301,7 @@ function renderForm() {
     return;
   }
 
+  // An existing animal: fill the form from the API record.
   el.subtitle.textContent = state.canEdit ?
       `Editing ${animal.name}` :
       `${animal.name} (view only)`;
@@ -289,6 +331,9 @@ function select(id) {
   renderForm();
 }
 
+/**
+ * Fetches the animals and lookup lists from the API and draws the whole page.
+ */
 async function load() {
   try {
     const data = await api(el.main.dataset.apiUrl);
@@ -298,6 +343,7 @@ async function load() {
     state.diets = data.diets;
     state.canEdit = data.can_edit;
     state.canDelete = data.can_delete;
+    // Keep the current selection if it still exists; otherwise select the first animal.
     if (!selectedAnimal()) {
       state.selectedId = state.animals.length ? state.animals[0].id : null;
     }
@@ -323,6 +369,7 @@ function formValues() {
     feeding_schedule_id: null,
     diet_id: null,
   };
+  // Choosing "add new" sends the new details so the server creates the row; otherwise send the chosen id.
   if (el.feeding.value === NEW_OPTION) {
     values.new_feeding_schedule = {feeding_times: el.newFeedingTimes.value};
   } else if (el.feeding.value !== '') {
@@ -382,6 +429,7 @@ async function save(event) {
     sortAnimals();
     state.isNew = false;
     state.selectedId = saved.id;
+    // Reload the lists, because this save may have created a new diet or feeding schedule.
     await refreshLists();
     renderTable();
     renderForm();
@@ -403,6 +451,7 @@ async function uploadPhoto() {
     return;
   }
   el.formError.hidden = true;
+  // Reject a wrongly named file here for a quick message. The server checks the name again.
   if (file.name !== animal.photo_filename) {
     el.formError.textContent =
         `The file must be named "${animal.photo_filename}" ` +
@@ -412,6 +461,7 @@ async function uploadPhoto() {
     return;
   }
 
+  // FormData is sent as multipart; api() leaves the Content-Type to the browser.
   const body = new FormData();
   body.append('photo', file, file.name);
   el.photoBtn.disabled = true;
@@ -430,6 +480,9 @@ async function uploadPhoto() {
   }
 }
 
+/**
+ * Switches the form to "add animal" mode.
+ */
 function startNew() {
   state.isNew = true;
   renderTable();
@@ -477,11 +530,16 @@ async function remove() {
   }
 }
 
+/**
+ * Looks up the page elements, attaches the event listeners and starts loading data.
+ * Does nothing on pages that do not contain #animals-main.
+ */
 function init() {
   el.main = document.getElementById('animals-main');
   if (!el.main) {
     return;
   }
+  // References to the page elements used by the functions above.
   el.message = document.getElementById('page-message');
   el.tableBody = document.getElementById('animalsTableBody');
   el.search = document.getElementById('searchInput');
@@ -516,6 +574,7 @@ function init() {
   el.deleteBtn = document.getElementById('deleteBtn');
   el.addBtn = document.getElementById('addAnimalBtn');
 
+  // Event listeners.
   el.search.addEventListener('input', () => {
     state.query = el.search.value;
     renderTable();
@@ -533,7 +592,9 @@ function init() {
   el.photoInput.addEventListener('change', uploadPhoto);
   el.form.addEventListener('submit', save);
 
+  // Fetch the data and draw the page.
   load();
 }
 
+// Wait for the DOM so init() can find its elements.
 document.addEventListener('DOMContentLoaded', init);

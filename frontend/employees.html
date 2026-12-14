@@ -1,3 +1,7 @@
+{#
+  Employee list (managers only).
+  employees is passed in by employee_list() in app.py.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,6 +23,7 @@
         <h1>Employees</h1>
         <p>Add people, update their details, and reset passwords.</p>
       </div>
+      {# A link styled as the primary button; it opens the add-employee form. #}
       <a href="{{ url_for('employee_new') }}" class="zd-btn-primary admin-link-btn">+ Add employee</a>
     </div>
 
@@ -44,6 +49,7 @@
             </tr>
           </thead>
           <tbody>
+            {# One row per employee. Empty fields show a dash. #}
             {% for person in employees %}
               <tr>
                 <td class="zd-row-name">{{ person.employee_name or '—' }}</td>
@@ -57,6 +63,7 @@
                 </td>
               </tr>
             {% else %}
+              {# Shown when the table is empty. #}
               <tr><td colspan="7">No employees yet. Use "Add employee" to create the first one.</td></tr>
             {% endfor %}
           </tbody>

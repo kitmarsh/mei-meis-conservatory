@@ -1,3 +1,8 @@
+{#
+  Home page for a signed-in employee.
+  The home() view in app.py supplies shift, habitat, shift_date, shift_start, shift_end,
+  is_today and animal.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,16 +16,19 @@
 </head>
 <body>
 
+  {# Shared navigation bar. #}
   {% include '_navbar.html' %}
 
   <main class="main-container">
 
     <section class="hero-copy">
+      {# Greeting uses the employee name, falling back to the login username. #}
       <h1 class="page-title">Welcome, {{ current_user.employee_name or current_user.login_username }}!</h1>
 
       <div class="hero-layout">
         <div class="hero-text">
           <div class="shift-details">
+            {# The next upcoming shift. The heading reads "Today's shift" when it is today. #}
             {% if shift %}
               <p class="shift">
             {% if is_today %}Today's shift{% else %}Next shift: {{ shift_date.strftime('%a, %b %d') }}{% endif %}
@@ -28,10 +36,12 @@
               <p class="shift-time">{{ shift_start }}{% if shift_end %} - {{ shift_end }}{% endif %}</p>
               <p class="shift-location">{{ habitat.habitat_name if habitat else 'No habitat assigned' }}</p>
             {% else %}
+              {# The employee has no upcoming shift. #}
               <p class="shift">No upcoming shifts</p>
             {% endif %}
           </div>
 
+          {# The animal for this shift and its details. #}
           {% if animal %}
             <div class="animal-of-the-day">
               <p class="animal-title">Your Animal</p>
@@ -49,8 +59,10 @@
                 <li>Species: {{ animal.species }}</li>
                 <li>Born: {{ animal.date_of_birth }}</li>
                 <li>Weight: {{ animal.weight }}</li>
+                {# Diet and feeding schedule are optional, so each line shows only when the record exists. #}
                 {% if animal.diet %}<li>Diet: {{ animal.diet.food_items }}</li>{% endif %}
                 {% if animal.feeding_schedule %}<li>Feeding: {{ animal.feeding_schedule.feeding_times }}</li>{% endif %}
+                {# One bullet per special need (the Animal Needs table). #}
                 {% for need in animal.animal_needs %}
                 <li><strong>{{ need.need_desc }}:</strong> {{ need.care_instructions }}</li>
               {% endfor %}
@@ -59,6 +71,7 @@
           {% endif %}
         </div>
 
+        {# Shown only when the animal has an image_filename; the file lives in the static images folder. #}
         {% if animal and animal.image_filename %}
           <img src="{{ url_for('static', filename='images/' ~ animal.image_filename) }}"
               alt="{{ animal.name }}" class="animal-image">
@@ -66,6 +79,7 @@
       </div>
     </section>
 
+    {# Zoo map, shown to everyone. #}
     <section class="map-section">
       <img src="{{ url_for('static', filename='images/zoo.png') }}" alt="Zoo Map" class="zoo-map">
     </section>

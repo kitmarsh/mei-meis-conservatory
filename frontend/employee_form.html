@@ -1,8 +1,13 @@
+{#
+  Add or edit an employee (managers only).
+  The same template serves both routes: is_new decides the wording and whether a password is required.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {# The title changes between adding and editing. #}
   <title>{{ 'Add employee' if is_new else 'Edit employee' }} — Zoo Day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,6 +15,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  {# render_field draws the label, input, hint and error messages for one WTForms field. #}
   {% from '_form_macros.html' import render_field %}
 
   {% include '_navbar.html' %}
@@ -30,11 +36,19 @@
 
     {% include '_flashes.html' %}
 
+    {#
+      novalidate: checks run on the server so errors look the same everywhere.
+      hidden_tag() adds the CSRF token.
+    #}
     <form method="POST" class="zd-card zd-edit-card admin-form" novalidate>
       {{ form.hidden_tag() }}
 
       <div class="admin-form-grid">
         {{ render_field(form.employee_name, autofocus=true, autocomplete='name') }}
+        {#
+          The list attribute ties this box to the datalist below, so existing roles are suggested
+          while a new role can still be typed.
+        #}
         {{ render_field(form.employee_type, list='role-options', hint='Roles that can manage staff and shifts: ' ~ manager_roles|join(', ') ~ '.') }}
         <datalist id="role-options">
           {% for role in roles %}<option value="{{ role }}">{% endfor %}
@@ -48,8 +62,10 @@
         {{ render_field(form.phone_number, type='tel', autocomplete='off') }}
       </div>
 
+      {# Free-text availability, for example "Monday-Friday". #}
       {{ render_field(form.employee_availability, hint='For example: Monday-Friday.') }}
 
+      {# zd-end keeps Cancel and Save on the right. #}
       <div class="zd-form-actions zd-end">
         <a href="{{ url_for('employee_list') }}" class="zd-btn-secondary admin-link-btn">Cancel</a>
         <button type="submit" class="zd-btn-save">Save employee</button>

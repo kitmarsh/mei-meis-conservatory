@@ -1,3 +1,6 @@
+{#
+  Staff login page. form is the LoginForm defined in app.py.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,11 +38,13 @@
         {% endif %}
       {% endwith %}
 
+      {# hidden_tag() adds the CSRF token that the server checks on submit. #}
       <form method="POST" action="{{ url_for('login') }}" class="login-form">
         {{ form.hidden_tag() }}
 
         <div class="login-field">
           <label for="username">Username</label>
+          {# The explicit id values match the label "for" attributes. #}
           {{ form.username(id='username', autocomplete='username', autofocus=true) }}
           {% for error in form.username.errors %}
             <p class="login-field-error">{{ error }}</p>

@@ -1,20 +1,28 @@
+{#
+  Our Animals page.
+  The server renders only the page shell. app.js loads the animals, habitats, diets and feeding
+  schedules from the JSON API named in data-api-url and builds the table and form.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {# CSRF token that app.js reads and sends as the X-CSRFToken header on every API call. #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Our animals — Zoo Day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# defer: app.js runs after the page is parsed, so every element id used below exists. #}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
 
   {% include '_navbar.html' %}
 
+  {# The data-* attributes hand Flask URLs to app.js so it does not hard-code any paths. #}
   <main class="zd-container" id="animals-main"
         data-api-url="{{ url_for('animals_overview') }}"
         data-login-url="{{ url_for('login') }}">
@@ -23,9 +31,11 @@
         <h1>Animals</h1>
         <p>Find zoo animals and update their records and care information.</p>
       </div>
+      {# Stays hidden until app.js learns that the signed-in employee is allowed to add animals. #}
       <button type="button" id="addAnimalBtn" class="zd-btn-primary" hidden>+ Add animal</button>
     </div>
 
+    {# Live region for the success and error messages that app.js shows. #}
     <div id="page-message" class="admin-message" role="status" aria-live="polite" hidden></div>
 
     <div class="zd-split-layout">
@@ -56,6 +66,7 @@
                   <th class="zd-text-right">Action</th>
                 </tr>
               </thead>
+              {# The rows are built by renderTable() in app.js. #}
               <tbody id="animalsTableBody"></tbody>
             </table>
           </div>
@@ -72,6 +83,10 @@
             <p id="editSubtitle" class="zd-edit-subtitle">Select an animal to see its record</p>
           </div>
 
+          {#
+            Photo upload: the button opens the hidden file input. app.js checks the file name and
+            then posts the image. The server enforces the same rule: lowercase name, no spaces, .jpg.
+          #}
           <div class="zd-photo-section">
             <div class="zd-photo-preview zd-large" id="formPhotoPreview"><span>🖼️</span></div>
             <div class="zd-photo-controls">
@@ -103,6 +118,7 @@
             <textarea id="animalDesc" rows="3" maxlength="2000"></textarea>
           </div>
 
+          {# Date of birth and weight share one row. #}
           <div class="zd-form-row">
             <div class="zd-form-group">
               <label for="animalDob">Date of birth</label>
@@ -114,6 +130,10 @@
             </div>
           </div>
 
+          {#
+            Diet and feeding schedule are dropdowns. Their last option, "+ Add a new ...", reveals the inline
+            input boxes so a new row can be created together with the animal.
+          #}
           <div class="zd-form-group">
             <label for="animalDiet">Diet</label>
             <select id="animalDiet"></select>
@@ -131,14 +151,17 @@
             </div>
           </div>
 
+          {# One need per line; the server turns each line into an Animal Needs row. #}
           <div class="zd-form-group">
             <label for="careNotes">Care notes</label>
             <textarea id="careNotes" rows="5" maxlength="4000"></textarea>
             <p class="zd-helper-text">One need per line, written as "Need: instructions".</p>
           </div>
 
+          {# Form-level error text, shown by app.js. #}
           <p id="formError" class="zd-field-error" role="alert" hidden></p>
 
+          {# Delete is shown only to managers. Cancel and Save sit on the right. #}
           <div class="zd-form-actions">
             <button type="button" id="deleteBtn" class="zd-btn-danger" hidden>Delete animal</button>
             <div class="zd-form-actions-right">

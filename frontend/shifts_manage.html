@@ -1,3 +1,8 @@
+{#
+  Manage shifts (managers only).
+  Lists upcoming and recent shifts and holds the add/edit form. The view is shift_manage() or
+  shift_edit() in app.py; "editing" is set only when a shift is being edited.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,6 +15,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  {# render_field draws one WTForms field with its label and error messages. #}
   {% from '_form_macros.html' import render_field %}
 
   {% include '_navbar.html' %}
@@ -22,8 +28,10 @@
       </div>
     </div>
 
+    {# Success and error flash messages. #}
     {% include '_flashes.html' %}
 
+    {# shift_table draws one table of shifts. It is used twice: for upcoming shifts and for the past 30 days. #}
     {% macro shift_table(rows, empty_text) %}
       <div class="admin-table-scroll">
         <table class="zd-table">
@@ -39,15 +47,19 @@
           </thead>
           <tbody>
             {% for shift in rows %}
+              {# The row being edited is highlighted. #}
               <tr{% if editing and editing.shift_id == shift.id %} class="zd-selected"{% endif %}>
                 <td class="zd-row-name">{{ shift.day }}</td>
                 <td>{{ shift.time }}</td>
                 <td>{{ shift.employee }}</td>
                 <td>{{ shift.habitat }}</td>
                 <td>
+                  {# Attendance can only be recorded for shifts that have started (can_mark). #}
                   {% if shift.can_mark %}
                     <form method="POST" action="{{ url_for('shift_present', shift_id=shift.id) }}" class="admin-inline-form">
+                      {# Every POST form needs a CSRF token. #}
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {# The value sent next: 1 marks the employee present, 0 marks them absent. #}
                       <input type="hidden" name="present" value="{{ '0' if shift.present else '1' }}">
                       <button type="submit" class="zd-action-btn">{{ 'Present ✓' if shift.present else 'Mark present' }}</button>
                     </form>
@@ -57,6 +69,7 @@
                 </td>
                 <td class="zd-text-right admin-row-actions">
                   <a class="zd-action-btn" href="{{ url_for('shift_edit', shift_id=shift.id) }}">Edit</a>
+                  {# The browser asks for confirmation first. Swap requests that mention the shift are removed with it. #}
                   <form method="POST" action="{{ url_for('shift_delete', shift_id=shift.id) }}" class="admin-inline-form"
                         onsubmit="return confirm('Delete this shift? Any swap requests for it will be removed too.');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -72,6 +85,7 @@
       </div>
     {% endmacro %}
 
+    {# Left: the shift tables. Right: the add/edit form. #}
     <div class="zd-split-layout">
       <section>
         <div class="zd-card zd-table-card">
@@ -92,6 +106,7 @@
       </section>
 
       <aside>
+        {# The same form adds a shift or, when editing is set, saves changes to one. #}
         <form method="POST" class="zd-card zd-edit-card" novalidate>
           <div class="zd-edit-header">
             <h2>{{ 'Edit shift' if editing else 'Add shift' }}</h2>
@@ -107,6 +122,7 @@
           {{ render_field(form.start_time) }}
           {{ render_field(form.duration, hint='Whole hours, 1–16.') }}
 
+          {# Cancel appears only while editing and returns to the add view. #}
           <div class="zd-form-actions zd-end">
             {% if editing %}
               <a href="{{ url_for('shift_manage') }}" class="zd-btn-secondary">Cancel</a>

@@ -1,3 +1,7 @@
+{#
+  My Schedule page.
+  calendar.js draws the month grid and loads the employee's shifts from the URL in data-shifts-url.
+-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# defer: the script runs after the page is parsed, so the elements below exist. #}
   <script src="{{ url_for('static', filename='calendar.js') }}" defer></script>
 </head>
 <body>
@@ -21,11 +26,13 @@
         <h1>My schedule</h1>
         <p>Your month at a glance.</p>
       </div>
+      {# Opens the shift swaps page. #}
       <a href="{{ url_for('swaps') }}" class="btn-primary">Swap shifts</a>
     </div>
 
     <div class="calendar-card">
       <div class="calendar-toolbar">
+        {# Month label and navigation buttons, wired up by calendar.js. #}
         <h2 id="month-year-label"></h2>
         <div class="nav-buttons">
           <button id="prev-month-btn" class="nav-btn active" aria-label="Previous month">‹</button>
@@ -34,6 +41,7 @@
         </div>
       </div>
 
+      {# Weekday headers; the week starts on Monday. #}
       <div class="weekdays-grid">
         <div class="weekday">MON</div>
         <div class="weekday">TUE</div>
@@ -45,6 +53,10 @@
       </div>
 
       <!-- JavaScript generates the day cells here -->
+      {#
+        data-shifts-url: JSON endpoint for the signed-in employee's shifts.
+        data-swaps-url: the swaps page, used for the "Swap this shift" link.
+      #}
       <div id="days-grid" class="days-grid"
            data-shifts-url="{{ url_for('my_shifts') }}"
            data-swaps-url="{{ url_for('swaps') }}"></div>
@@ -56,6 +68,7 @@
       <p id="detail-time"></p>
       <p id="detail-habitat"></p>
       <ul id="detail-animals"></ul>
+      {# calendar.js points this link at the swaps page for the chosen shift. #}
       <a id="detail-swap" class="btn-primary" href="#">Swap this shift</a>
     </aside>
   </main>
