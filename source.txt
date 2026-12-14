@@ -1,1 +1,15 @@
 https://github.com/kitmarsh/mei-meis-conservatory
+
+DISCLAIMER: This is for a school project and will have limited functionality due to the database used having restricted permissions. You will either need to contact a repository collaborator/owner or create your own database with the same structure as depicted in the backend.
+
+In order to view the deployed product from this repository, you must be given login credentials and visit: https://mei-meis-conservatory.onrender.com 
+
+In the case you'd like to contribute and test on your own (Python version 3.14 was tested):
+1. Clone this repository
+2. Initiate a virtual environment in bash with "python3 -m venv venv"
+3. Activate the virtual environment with "source venv/bin/activate" (on Windows it may be venv\Scripts\activate)
+4. Install the necessary repository requirements with "pip install -r requirements.txt"
+5. Then, create and fill in information for .env file. You'll need "DATABASE_URL" with our Neon connection string, "SECRET_KEY" with any long, random string, and "MANAGER_ROLES" is optional for listing roles you want to give extra permissions for editing shifts, employee info, and more
+6. Run the app with "python app.py" and go to whichever domain it points you to in the terminal response
+
+Please keep in mind that this was primarily tested on Mac so things may be different depending on your OS!
